@@ -93,27 +93,27 @@
         </div>
       </div>
 
-      <!-- Primary Workspace Tabs -->
+      <!-- Primary Workspace Tabs (Dedicated Page Views with Hash Routing) -->
       <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto">
-        <button type="button" id="tabBtnBuilder" onclick="switchWorkspaceTab('builder')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-2xs flex items-center gap-1.5 transition-all whitespace-nowrap">
+        <a href="#quote-builder" id="tabBtnBuilder" onclick="event.preventDefault(); switchWorkspaceTab('builder')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-2xs flex items-center gap-1.5 transition-all whitespace-nowrap">
           <i class="fa-solid fa-calculator"></i>
           <span>Quote Builder</span>
-        </button>
-        <button type="button" id="tabBtnLedger" onclick="switchWorkspaceTab('ledger')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-all whitespace-nowrap">
+        </a>
+        <a href="#cost-sheet" id="tabBtnLedger" onclick="event.preventDefault(); switchWorkspaceTab('ledger')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-all whitespace-nowrap">
           <i class="fa-solid fa-table-list"></i>
           <span>Cost Sheet</span>
           <span id="ledgerBadgeCount" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono">0</span>
-        </button>
-        <button type="button" id="tabBtnRmStock" onclick="switchWorkspaceTab('rmstock')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-all whitespace-nowrap">
+        </a>
+        <a href="#raw-material-stock" id="tabBtnRmStock" onclick="event.preventDefault(); switchWorkspaceTab('rmstock')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-all whitespace-nowrap">
           <i class="fa-solid fa-boxes-stacked"></i>
           <span>Raw Material Stock</span>
           <span id="rmStockBadgeCount" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono">0</span>
-        </button>
-        <button type="button" id="tabBtnPlanning" onclick="switchWorkspaceTab('planning')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-all whitespace-nowrap">
+        </a>
+        <a href="#production-planning" id="tabBtnPlanning" onclick="event.preventDefault(); switchWorkspaceTab('planning')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-all whitespace-nowrap">
           <i class="fa-solid fa-industry"></i>
           <span>Production Planning</span>
           <span id="planningBadgeCount" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono">0</span>
-        </button>
+        </a>
       </nav>
 
       <!-- Header Right Actions -->
@@ -128,16 +128,16 @@
           </select>
         </div>
 
-        <div class="hidden md:flex items-center gap-2">
-          <button type="button" id="hdrBtnGoLive" onclick="openGoLiveModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-2xs">
-            <i class="fa-solid fa-rocket"></i>
-            <span>Go Live</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="hdrBtnLiveSync" onclick="openCloudSyncModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-2xs">
+            <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-200 animate-pulse"></span>
+            <span id="liveSyncBtnLabel">Live Sync • Ready</span>
           </button>
-          <button type="button" id="hdrBtnCompany" onclick="openCompanyModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold flex items-center gap-1.5">
+          <button type="button" id="hdrBtnCompany" onclick="openCompanyModal()" class="hidden md:flex px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold items-center gap-1.5">
             <i class="fa-solid fa-building"></i>
             <span>Company &amp; Bank</span>
           </button>
-          <button type="button" id="hdrBtnClearForm" onclick="resetForm()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5">
+          <button type="button" id="hdrBtnClearForm" onclick="resetForm()" class="hidden md:flex px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold items-center gap-1.5">
             <i class="fa-solid fa-rotate-left"></i>
             <span>Clear Form</span>
           </button>
@@ -146,8 +146,27 @@
     </div>
   </header>
 
-  <!-- WORKSPACE VIEW 1: QUOTE BUILDER -->
+  <!-- WORKSPACE VIEW 1: QUOTE BUILDER PAGE -->
   <main id="builderWorkspace" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Dedicated Page Banner & Quick Page Switcher -->
+    <div class="mb-5 bg-white rounded-2xl border border-slate-200 shadow-2xs px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-calculator"></i>
+        </div>
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Page 1 of 4 • Estimation &amp; Costing</div>
+          <h1 class="text-base font-black text-slate-900">Label Quotation Builder</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="switchWorkspaceTab('ledger')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+          <span>Open Cost Sheet Page</span>
+          <i class="fa-solid fa-arrow-right text-[10px]"></i>
+        </button>
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
       <!-- Left Column: Inputs (7 cols) -->
@@ -622,8 +641,27 @@
     </div>
   </main>
 
-  <!-- WORKSPACE VIEW 2: SAVED MASTER COST SHEET & QUOTATIONS -->
+  <!-- WORKSPACE VIEW 2: SAVED MASTER COST SHEET & QUOTATIONS PAGE -->
   <section id="ledgerWorkspace" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Dedicated Page Banner & Quick Navigation -->
+    <div class="mb-5 bg-white rounded-2xl border border-slate-200 shadow-2xs px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-indigo-400 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-table-list"></i>
+        </div>
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Page 2 of 4 • Quotation Register</div>
+          <h1 class="text-base font-black text-slate-900">Master Cost Sheet &amp; Saved Quotations</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="switchWorkspaceTab('builder')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5">
+          <i class="fa-solid fa-plus"></i>
+          <span>New Quote in Builder</span>
+        </button>
+      </div>
+    </div>
+
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
@@ -1289,6 +1327,92 @@
     </div>
   </div>
 
+  <!-- MULTI-PC LIVE CLOUD SYNC & DEPLOY MODAL -->
+  <div id="cloudSyncModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+          <span class="text-sm font-extrabold">Multi-PC Live Cloud Sync (Google Sheets)</span>
+        </div>
+        <button type="button" onclick="closeCloudSyncModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-slate-700">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-500">Live Sync Status</div>
+            <div id="cloudSyncStatusText" class="text-xs font-extrabold text-emerald-700 mt-0.5">Connected to Google Sheets Live DB</div>
+          </div>
+          <button type="button" onclick="syncNowFromCloud(true)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold flex items-center gap-1.5">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Sync Now</span>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <button type="button" onclick="forcePushLocalToCloud()" class="w-full py-2.5 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-left transition-colors shadow-xs">
+            <div class="font-extrabold text-xs"><i class="fa-solid fa-upload mr-1.5"></i>1. Push This PC → Cloud (One-Time Master Upload)</div>
+            <div class="text-[10px] text-indigo-100 mt-0.5">Overwrite Google Sheet with this PC's exact Cost Sheet, Production Plan &amp; Stock.</div>
+          </button>
+
+          <button type="button" onclick="forcePullCloudToLocal()" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-left transition-colors shadow-xs">
+            <div class="font-extrabold text-xs"><i class="fa-solid fa-download mr-1.5"></i>2. Pull Cloud → This PC (Refresh QC / Store Laptop)</div>
+            <div class="text-[10px] text-emerald-100 mt-0.5">Load latest shared data from Google Sheet onto this computer immediately.</div>
+          </button>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Google Apps Script Deployment ID / Web App URL:</label>
+          <div class="flex gap-1.5">
+            <input type="text" id="cloudSyncUrlInput" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 font-mono text-[11px]" />
+            <button type="button" onclick="saveCloudSyncUrl()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px]">Save</button>
+          </div>
+        </div>
+
+        <!-- Copyable Google Apps Script Code.gs -->
+        <div class="p-3 rounded-xl bg-slate-900 text-slate-100 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Google Apps Script (Code.gs)</span>
+            <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold flex items-center gap-1">
+              <i class="fa-regular fa-copy"></i>
+              <span>Copy Script</span>
+            </button>
+          </div>
+          <pre id="googleAppsScriptCodeBlock" class="text-[10px] font-mono text-slate-300 overflow-x-auto max-h-28 leading-relaxed select-all">function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('LiveState') || ss.insertSheet('LiveState');
+  var raw = sh.getRange('A1').getValue();
+  var data = raw ? JSON.parse(raw) : { costLedger: [], planningQueue: [], rmTransactions: [], updatedAt: 0 };
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, data: data })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('LiveState') || ss.insertSheet('LiveState');
+  var payload = JSON.parse(e.postData.contents);
+  sh.getRange('A1').setValue(JSON.stringify(payload));
+  sh.getRange('A2').setValue('Last Synced: ' + new Date().toLocaleString());
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: payload.updatedAt })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-amber-950">Update GitHub Pages (label-stock-updated):</span>
+            <button type="button" onclick="downloadDeployHtml()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] flex items-center gap-1">
+              <i class="fa-solid fa-download"></i>
+              <span>Download index.html</span>
+            </button>
+          </div>
+          <p class="text-[10.5px] text-amber-900">Upload downloaded <code>index.html</code> to <a href="https://github.com/prasadnair2021-alt/label-stock-updated" target="_blank" rel="noopener noreferrer" class="underline font-bold">github.com/prasadnair2021-alt/label-stock-updated</a> so all PCs run this version.</p>
+        </div>
+      </div>
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeCloudSyncModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SHOP-FLOOR PRODUCTION JOB CARD MODAL -->
   <div id="jobCardModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden overflow-y-auto p-3 sm:p-5">
     <div class="max-w-4xl mx-auto space-y-3">
@@ -1740,6 +1864,9 @@
     const QUOTE_SEQ_STORAGE_KEY = 'prahaar_packaging_quote_seq_v1';
     const RM_STOCK_STORAGE_KEY = 'prahaar_packaging_rm_stock_v1';
     const PRASAD_PIN_STORAGE_KEY = 'prahaar_prasad_owner_pin_v1';
+    const CLOUD_SYNC_URL_KEY = 'prahaar_cloud_sync_url_v1';
+    const CLOUD_LAST_UPDATED_KEY = 'prahaar_cloud_last_updated_v1';
+    const DEFAULT_DEPLOYMENT_ID = 'AKfycbwIzu9S4sCP01ljznI02BHncVh5h2NIrd_sDYQCrIaxQTAzWP4sE9R59LisaNSUf0BD';
     const SALES_ROLE_PIN = '2027';
     const STORE_ROLE_PIN = '2026';
     const ACTIVE_ROLE_STORAGE_KEY = 'prahaar_active_user_role_v1';
@@ -1851,7 +1978,7 @@
       window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 3000);
     }
 
-    window.switchWorkspaceTab = function(tab) {
+    window.switchWorkspaceTab = function(tab, updateHash = true) {
       // Enforce strict role-based tab access
       if (currentUserRole === 'STOCK' && (tab === 'builder' || tab === 'ledger')) {
         showToast('Access Restricted: Stock Person can only open Raw Material Stock & Production Planning');
@@ -1873,6 +2000,18 @@
         rmstock: el('tabBtnRmStock'),
         planning: el('tabBtnPlanning')
       };
+      const hashMap = {
+        builder: '#quote-builder',
+        ledger: '#cost-sheet',
+        rmstock: '#raw-material-stock',
+        planning: '#production-planning'
+      };
+      const titleMap = {
+        builder: 'Quote Builder — Prahaar Packaging LLP',
+        ledger: 'Cost Sheet — Prahaar Packaging LLP',
+        rmstock: 'Raw Material Stock — Prahaar Packaging LLP',
+        planning: 'Production Planning — Prahaar Packaging LLP'
+      };
       const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-indigo-700 shadow-2xs flex items-center gap-1.5 transition-all whitespace-nowrap';
       const inactiveCls = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-all whitespace-nowrap';
 
@@ -1881,10 +2020,26 @@
         if (btns[k]) btns[k].className = k === tab ? activeCls : inactiveCls;
       });
 
+      if (updateHash && hashMap[tab] && window.location.hash !== hashMap[tab]) {
+        try {
+          history.replaceState(null, '', hashMap[tab]);
+        } catch (e) {}
+      }
+      if (titleMap[tab]) document.title = titleMap[tab];
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
       if (tab === 'ledger') renderLedgerTable();
       if (tab === 'rmstock') renderRmRegister();
       if (tab === 'planning') renderPlanningTable();
     };
+
+    function getTabFromHash() {
+      const h = (window.location.hash || '').toLowerCase();
+      if (h === '#cost-sheet' || h === '#ledger') return 'ledger';
+      if (h === '#raw-material-stock' || h === '#rmstock') return 'rmstock';
+      if (h === '#production-planning' || h === '#planning') return 'planning';
+      return 'builder';
+    }
 
     function applyUserRole(role, persist = true) {
       const validRole = ['OWNER', 'SALES', 'STOCK'].includes(role) ? role : 'OWNER';
@@ -1914,8 +2069,8 @@
       if (btnR) btnR.classList.toggle('hidden', validRole === 'SALES');
       if (btnP) btnP.classList.remove('hidden');
 
-      // Header utility buttons visibility by role
-      if (el('hdrBtnGoLive')) el('hdrBtnGoLive').classList.toggle('hidden', validRole !== 'OWNER');
+      // Header utility buttons visibility by role (Live Sync remains visible for all roles)
+      if (el('hdrBtnLiveSync')) el('hdrBtnLiveSync').classList.remove('hidden');
       if (el('hdrBtnCompany')) el('hdrBtnCompany').classList.toggle('hidden', validRole !== 'OWNER');
       if (el('hdrBtnClearForm')) el('hdrBtnClearForm').classList.toggle('hidden', validRole === 'STOCK');
 
@@ -2725,6 +2880,7 @@
     function saveLedgerToStorage() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(costLedger)); } catch (e) {}
       setText('ledgerBadgeCount', String(costLedger.length));
+      pushCloudState(false);
     }
 
     function loadPlanningFromStorage() {
@@ -2740,6 +2896,7 @@
     function savePlanningToStorage() {
       try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
       setText('planningBadgeCount', String(planningQueue.length));
+      pushCloudState(false);
     }
 
     window.saveCurrentJobToLedger = function(alsoApproveToPlan = false) {
@@ -2883,10 +3040,8 @@
       a.click();
     };
 
-    // Company Profile, Modals & Form Reset
-    function applyCompanyProfileToUI() {
-      // Top navigation displays standalone Prahar logo emblem
-    }
+    // Company Profile & Modals
+    function applyCompanyProfileToUI() {}
 
     function loadCompanyProfile() {
       try {
@@ -2947,19 +3102,163 @@
       showToast('Company & Bank profile saved');
     };
 
-    window.openGoLiveModal = function() {
-      const modal = el('goLiveModal');
+    function resolveCloudSyncUrl() {
+      let raw = DEFAULT_DEPLOYMENT_ID;
+      try {
+        const saved = localStorage.getItem(CLOUD_SYNC_URL_KEY);
+        if (saved && saved.trim()) raw = saved.trim();
+      } catch (e) {}
+      if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+      return `https://script.google.com/macros/s/${raw}/exec`;
+    }
+
+    function updateSyncUiIndicator(state, label) {
+      setText('liveSyncBtnLabel', label);
+      const dot = el('liveSyncDot');
+      if (dot) {
+        dot.className = state === 'error'
+          ? 'w-2 h-2 rounded-full bg-rose-300'
+          : (state === 'syncing' ? 'w-2 h-2 rounded-full bg-amber-300 animate-ping' : 'w-2 h-2 rounded-full bg-emerald-200 animate-pulse');
+      }
+      if (el('cloudSyncStatusText')) {
+        setText('cloudSyncStatusText', label);
+      }
+    }
+
+    function applyCloudPayload(data) {
+      if (!data || typeof data !== 'object') return;
+      if (Array.isArray(data.costLedger)) {
+        costLedger = data.costLedger;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(costLedger)); } catch (e) {}
+        setText('ledgerBadgeCount', String(costLedger.length));
+        renderLedgerTable();
+      }
+      if (Array.isArray(data.planningQueue)) {
+        planningQueue = data.planningQueue;
+        try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
+        setText('planningBadgeCount', String(planningQueue.length));
+        renderPlanningTable();
+      }
+      if (Array.isArray(data.rmTransactions)) {
+        rmTransactions = data.rmTransactions;
+        try { localStorage.setItem(RM_STOCK_STORAGE_KEY, JSON.stringify(rmTransactions)); } catch (e) {}
+        setText('rmStockBadgeCount', String(rmTransactions.length));
+        renderRmRegister();
+      }
+      if (data.updatedAt) {
+        try { localStorage.setItem(CLOUD_LAST_UPDATED_KEY, String(data.updatedAt)); } catch (e) {}
+      }
+    }
+
+    async function pushCloudState(notify = false) {
+      const url = resolveCloudSyncUrl();
+      if (!url) return;
+      const nowTs = Date.now();
+      try { localStorage.setItem(CLOUD_LAST_UPDATED_KEY, String(nowTs)); } catch (e) {}
+      updateSyncUiIndicator('syncing', 'Live Sync • Saving...');
+      const payload = {
+        updatedAt: nowTs,
+        costLedger,
+        planningQueue,
+        rmTransactions
+      };
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const hhmm = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        updateSyncUiIndicator('ok', `Live Sync • ${hhmm}`);
+        if (notify) showToast('Pushed this PC\'s exact data to Google Sheets Cloud!');
+      } catch (err) {
+        console.warn('Cloud push warning:', err);
+        updateSyncUiIndicator('error', 'Live Sync • Retry');
+        if (notify) showToast('Could not reach Google Sheet — check internet connection');
+      }
+    }
+
+    async function pullCloudState(forceOverwrite = false, notify = false) {
+      const url = resolveCloudSyncUrl();
+      if (!url) return;
+      if (notify) updateSyncUiIndicator('syncing', 'Live Sync • Pulling...');
+      try {
+        const res = await fetch(`${url}?t=${Date.now()}`, { method: 'GET' });
+        const json = await res.json();
+        if (json && json.ok && json.data) {
+          const remoteTs = Number(json.data.updatedAt || 0);
+          let localTs = 0;
+          try { localTs = Number(localStorage.getItem(CLOUD_LAST_UPDATED_KEY) || 0); } catch (e) {}
+          const hasRemoteRecords = (Array.isArray(json.data.costLedger) && json.data.costLedger.length > 0)
+            || (Array.isArray(json.data.planningQueue) && json.data.planningQueue.length > 0)
+            || (Array.isArray(json.data.rmTransactions) && json.data.rmTransactions.length > 0);
+
+          if (forceOverwrite || (remoteTs > localTs && (hasRemoteRecords || remoteTs > 0))) {
+            applyCloudPayload(json.data);
+          }
+          const hhmm = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          updateSyncUiIndicator('ok', `Live Sync • ${hhmm}`);
+          if (notify) showToast('Synced latest shared data from Google Sheets!');
+        }
+      } catch (err) {
+        console.warn('Cloud pull warning:', err);
+        updateSyncUiIndicator('error', 'Live Sync • Offline');
+        if (notify) showToast('Sync failed — verify Apps Script Web App access is set to Anyone');
+      }
+    }
+
+    window.openCloudSyncModal = function() {
+      if (el('cloudSyncUrlInput')) {
+        let cur = DEFAULT_DEPLOYMENT_ID;
+        try {
+          const saved = localStorage.getItem(CLOUD_SYNC_URL_KEY);
+          if (saved && saved.trim()) cur = saved.trim();
+        } catch (e) {}
+        el('cloudSyncUrlInput').value = cur;
+      }
+      const modal = el('cloudSyncModal');
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       }
     };
 
-    window.closeGoLiveModal = function() {
-      const modal = el('goLiveModal');
+    window.closeCloudSyncModal = function() {
+      const modal = el('cloudSyncModal');
       if (modal) {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
+      }
+    };
+
+    window.saveCloudSyncUrl = function() {
+      const val = getStr('cloudSyncUrlInput', DEFAULT_DEPLOYMENT_ID);
+      try { localStorage.setItem(CLOUD_SYNC_URL_KEY, val); } catch (e) {}
+      showToast('Cloud Sync Deployment ID saved');
+      pullCloudState(true, true);
+    };
+
+    window.syncNowFromCloud = function(notify = true) {
+      pullCloudState(true, notify);
+    };
+
+    window.forcePushLocalToCloud = function() {
+      pushCloudState(true);
+    };
+
+    window.forcePullCloudToLocal = function() {
+      pullCloudState(true, true);
+    };
+
+    window.copyGoogleAppsScriptCode = function() {
+      const pre = el('googleAppsScriptCodeBlock');
+      const code = pre ? pre.textContent : '';
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast('Copied Google Apps Script (Code.gs) to clipboard!'));
+      } else {
+        showToast('Select and copy the Code.gs block above');
       }
     };
 
@@ -2973,7 +3272,7 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        showToast('Downloaded index.html — upload it to github.com/prasadnair2021-alt/label-costing');
+        showToast('Downloaded index.html — upload it to github.com/prasadnair2021-alt/label-stock-updated');
       } catch (err) {
         console.error(err);
         showToast('Could not download index.html');
@@ -3030,6 +3329,7 @@
         localStorage.setItem(RM_STOCK_STORAGE_KEY, JSON.stringify(rmTransactions));
       } catch (e) {}
       setText('rmStockBadgeCount', String(rmTransactions.length));
+      pushCloudState(false);
     }
 
     function generateNextRollBatchId(type, numRolls = 1) {
@@ -4649,6 +4949,15 @@
           if (r && ['OWNER', 'SALES', 'STOCK'].includes(r)) savedRole = r;
         } catch (e) {}
         applyUserRole(savedRole, false);
+        const initialHashTab = getTabFromHash();
+        if (savedRole === 'OWNER') {
+          switchWorkspaceTab(initialHashTab, true);
+        }
+        window.addEventListener('hashchange', () => {
+          switchWorkspaceTab(getTabFromHash(), false);
+        });
+        pullCloudState(false, false);
+        setInterval(() => pullCloudState(false, false), 12000);
       } catch (err) {
         console.error('Initialization error:', err);
       }
