@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Prahaar App" />
   <title>Prahaar Packaging LLP — Label Costing & Quotation App</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -129,6 +133,10 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <button type="button" id="hdrBtnInstallApp" onclick="triggerPwaInstall()" class="hidden px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold items-center gap-1.5 shadow-2xs">
+            <i class="fa-solid fa-mobile-screen-button text-emerald-400"></i>
+            <span class="hidden sm:inline">Install App</span>
+          </button>
           <button type="button" id="hdrBtnLiveSync" onclick="openCloudSyncModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-2xs">
             <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-200 animate-pulse"></span>
             <span id="liveSyncBtnLabel">Live Sync • Ready</span>
@@ -1349,6 +1357,17 @@
           </button>
         </div>
 
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-extrabold uppercase text-indigo-700">Install as Mobile / Desktop App</div>
+            <div class="text-[11px] text-indigo-900 mt-0.5">Full-screen app icon for Android, iPhone &amp; PC</div>
+          </div>
+          <button type="button" onclick="triggerPwaInstall()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-download"></i>
+            <span>Install App</span>
+          </button>
+        </div>
+
         <div class="space-y-2">
           <button type="button" onclick="forcePushLocalToCloud()" class="w-full py-2.5 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-left transition-colors shadow-xs">
             <div class="font-extrabold text-xs"><i class="fa-solid fa-upload mr-1.5"></i>1. Push This PC → Cloud (One-Time Master Upload)</div>
@@ -1929,6 +1948,69 @@ function doPost(e) {
     let rmActiveSubView = 'grouped';
     let rmActivePillFilter = 'ALL';
     const expandedRmSizeKeys = {};
+    let deferredInstallPrompt = null;
+
+    function initPwaManifestAndInstall() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="24" fill="#0f172a"/><path d="M 60 12 C 66 12, 71 15, 76 20 L 101 45 C 109 53, 109 65, 101 73 L 64 110 L 64 78 C 76 74, 83 66, 83 56 C 83 47, 77 41, 60 28 L 41 46 C 37 50, 37 56, 41 60 L 45 64 L 45 48 L 54 48 L 54 110 L 19 73 C 11 65, 11 53, 19 45 L 44 20 C 49 15, 54 12, 60 12 Z" fill="#7e22ce" stroke="#ffffff" stroke-width="2"/><path d="M 94 38 L 101 45 C 109 53, 109 65, 101 73 L 64 110 L 64 78 C 76 74, 83 66, 83 56 C 83 49, 79 43, 73 39 C 80 33, 88 33, 94 38 Z" fill="#0ea5e9"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const manifest = {
+          name: 'Prahaar Packaging LLP — Label Costing & Stock App',
+          short_name: 'Prahaar App',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#0f172a',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(link);
+      } catch (e) {}
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = el('hdrBtnInstallApp');
+        if (btn) {
+          btn.classList.remove('hidden');
+          btn.classList.add('flex');
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        const btn = el('hdrBtnInstallApp');
+        if (btn) btn.classList.add('hidden');
+        showToast('Prahaar App installed to your device!');
+      });
+
+      window.addEventListener('online', () => {
+        updateSyncUiIndicator('syncing', 'Live Sync • Reconnecting...');
+        pullCloudState(false, false);
+      });
+      window.addEventListener('offline', () => {
+        updateSyncUiIndicator('error', 'Offline Mode');
+      });
+    }
+
+    window.triggerPwaInstall = async function() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Installing Prahaar App...');
+        }
+        deferredInstallPrompt = null;
+      } else {
+        showToast('On iPhone: tap Share → Add to Home Screen. On Android/Chrome: tap ⋮ → Install App.');
+      }
+    };
 
     function el(id) {
       return document.getElementById(id);
@@ -4935,6 +5017,7 @@ function doPost(e) {
 
     function bootstrapApp() {
       try {
+        initPwaManifestAndInstall();
         loadCompanyProfile();
         initCylinderDropdown();
         loadLedgerFromStorage();
