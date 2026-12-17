@@ -2949,22 +2949,6 @@
       setText('planningBadgeCount', String(planningQueue.length));
     }
 
-    function loadPlanningFromStorage() {
-      try {
-        const raw = localStorage.getItem(PLANNING_STORAGE_KEY);
-        planningQueue = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(planningQueue)) planningQueue = [];
-      } catch (e) { planningQueue = []; }
-      setText('planningBadgeCount', String(planningQueue.length));
-      renderPlanningTable();
-    }
-
-    function savePlanningToStorage() {
-      try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
-      setText('planningBadgeCount', String(planningQueue.length));
-      pushCloudState(false);
-    }
-
     window.saveCurrentJobToLedger = function(alsoApproveToPlan = false) {
       recalculateAll();
       const c = latestCalculation;
@@ -3300,6 +3284,149 @@
       } catch (e) {}
       setText('rmStockBadgeCount', String(rmTransactions.length));
     }
+
+    function generateNextRollBatchId(type, numRolls = 1) {
+      const prefix = type === 'OUTWARD' ? 'ISS-RL-' : 'GRN-RL-';
+      let maxNum = 1000;
+      rmTransactions.forEach((t) => {
+        if (!t.rollBatchId || !t.rollBatchId.startsWith(prefix)) return;
+        const nums = t.rollBatchId.match(/\d+/g);
+        if (nums) {
+          nums.forEach((nStr) => {
+            const val = parseInt(nStr, 10);
+            if (Number.isFinite(val) && val > maxNum) maxNum = val;
+          });
+        }
+      });
+      const start = maxNum + 1;
+      const count = Math.max(1, Math.round(Number(numRolls) || 1));
+      const end = start + count - 1;
+      return count === 1 ? `${prefix}${start}` : `${prefix}${start}..${end}`;
+    }
+
+    function getAvailableStockForMaterialWidth(material, widthMm) {
+      const wKey = Number(widthMm).toFixed(1);
+      let inRmt = 0, outRmt = 0, inSqm = 0, outSqm = 0, inKg = 0, outKg = 0;
+      const isArt = material === '90 GSM Art Paper';
+      rmTransactions.forEach((t) => {
+        if (t.material !== material) return;
+        if (Number(t.widthMm).toFixed(1) !== wKey) return;
+        const kg = isArt ? Number(t.weightKg ?? ((t.sqmt || 0) * 0.09)) : 0;
+        if (t.type === 'INWARD') {
+          inRmt += Number(t.rmt || 0);
+          inSqm += Number(t.sqmt || 0);
+          inKg += kg;
+        } else {
+          outRmt += Number(t.rmt || 0);
+          outSqm += Number(t.sqmt || 0);
+          outKg += kg;
+        }
+      });
+      return {
+        rmt: Math.max(0, inRmt - outRmt),
+        sqmt: Math.max(0, inSqm - outSqm),
+        kg: Math.max(0, inKg - outKg)
+      };
+    }
+
+    window.recalcInwardBatch = function() {
+      const mat = getStr('inwardMaterialSelect', 'Chromo Paper - Matt');
+      const isArt = mat === '90 GSM Art Paper';
+      const kgRow = el('inwardArtPaperKgRow');
+      if (kgRow) kgRow.classList.toggle('hidden', !isArt);
+
+      const widthMm = Math.max(1, getNum('inwardWidthMm', 175));
+      const lenRmt = Math.max(1, getNum('inwardLengthRmt', 1500));
+      const rolls = Math.max(1, Math.round(getNum('inwardNumRolls', 1)));
+
+      const totalRmt = lenRmt * rolls;
+      const sqmtPerRoll = (widthMm * lenRmt) / 1000;
+      const totalSqmt = sqmtPerRoll * rolls;
+
+      if (isArt && el('inwardWeightKg')) {
+        el('inwardWeightKg').value = (totalSqmt * 0.09).toFixed(2);
+      }
+
+      const summaryEl = el('inwardBatchSummary');
+      if (summaryEl) {
+        if (isArt) {
+          const totalKg = getNum('inwardWeightKg', totalSqmt * 0.09);
+          summaryEl.innerHTML = `${widthMm} mm × ${fmtNum(lenRmt, 2)} RMT × ${rolls} Rolls = <span class="text-amber-400">${fmtNum(totalRmt, 2)} RMT</span> | <span class="text-emerald-400">${fmtNum(totalKg / rolls, 2)} Kgs/roll</span> | <span class="text-sky-400">${fmtNum(totalKg, 2)} Kgs Total</span>`;
+        } else {
+          summaryEl.innerHTML = `${widthMm} mm × ${fmtNum(lenRmt, 2)} RMT × ${rolls} Rolls = <span class="text-amber-400">${fmtNum(totalRmt, 2)} RMT</span> | <span class="text-emerald-400">${fmtNum(sqmtPerRoll, 2)} SQMTR/roll</span> | <span class="text-sky-400">${fmtNum(totalSqmt, 2)} SQMTR Total</span>`;
+        }
+      }
+      validateInwardForm();
+    };
+
+    window.recalcOutwardBatch = function() {
+      const mat = getStr('outwardMaterialSelect', 'Chromo Paper - Matt');
+      const isArt = mat === '90 GSM Art Paper';
+      const kgRow = el('outwardArtPaperKgRow');
+      if (kgRow) kgRow.classList.toggle('hidden', !isArt);
+
+      const widthMm = Math.max(1, getNum('outwardWidthMm', 185));
+      const lenRmt = Math.max(1, getNum('outwardLengthRmt', 750));
+      const rolls = Math.max(1, Math.round(getNum('outwardNumRolls', 1)));
+
+      const totalRmt = lenRmt * rolls;
+      const sqmtPerRoll = (widthMm * lenRmt) / 1000;
+      const totalSqmt = sqmtPerRoll * rolls;
+
+      if (isArt && el('outwardWeightKg')) {
+        el('outwardWeightKg').value = (totalSqmt * 0.09).toFixed(2);
+      }
+
+      const summaryEl = el('outwardBatchSummary');
+      if (summaryEl) {
+        if (isArt) {
+          const totalKg = getNum('outwardWeightKg', totalSqmt * 0.09);
+          summaryEl.innerHTML = `${widthMm} mm × ${fmtNum(lenRmt, 2)} RMT × ${rolls} Rolls = <span class="text-amber-400">${fmtNum(totalRmt, 2)} RMT</span> | <span class="text-emerald-400">${fmtNum(totalKg / rolls, 2)} Kgs/roll</span> | <span class="text-sky-400">${fmtNum(totalKg, 2)} Kgs Total</span>`;
+        } else {
+          summaryEl.innerHTML = `${widthMm} mm × ${fmtNum(lenRmt, 2)} RMT × ${rolls} Rolls = <span class="text-amber-400">${fmtNum(totalRmt, 2)} RMT</span> | <span class="text-emerald-400">${fmtNum(sqmtPerRoll, 2)} SQMTR/roll</span> | <span class="text-sky-400">${fmtNum(totalSqmt, 2)} SQMTR Total</span>`;
+        }
+      }
+    };
+
+    window.renderRmRegister = function() {
+      const grid = el('rmStockSummaryGrid');
+      if (grid) {
+        grid.innerHTML = APPROVED_RM_LIST.map((mat) => {
+          const isArt = mat === '90 GSM Art Paper';
+          let inRmt = 0, outRmt = 0, inSqm = 0, outSqm = 0, inKg = 0, outKg = 0;
+          rmTransactions.forEach((t) => {
+            if (t.material !== mat) return;
+            const kg = isArt ? Number(t.weightKg ?? ((t.sqmt || 0) * 0.09)) : 0;
+            if (t.type === 'INWARD') {
+              inRmt += t.rmt || 0; inSqm += t.sqmt || 0; inKg += kg;
+            } else {
+              outRmt += t.rmt || 0; outSqm += t.sqmt || 0; outKg += kg;
+            }
+          });
+          const balRmt = Math.max(0, inRmt - outRmt);
+          const balSqm = Math.max(0, inSqm - outSqm);
+          const balKg = Math.max(0, inKg - outKg);
+          const primaryBal = isArt ? `${fmtNum(balKg, 2)} Kgs` : `${fmtNum(balSqm, 2)} m²`;
+
+          return `
+            <div class="p-3.5 rounded-xl border ${balRmt > 0 ? 'border-slate-200 bg-white' : 'border-slate-200/70 bg-slate-50/60'} flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${mat}</div>
+                <div class="text-[11px] font-mono text-slate-500 mt-0.5">Bal RMT: <strong class="text-slate-800">${fmtNum(balRmt, 1)} m</strong></div>
+              </div>
+              <div class="text-right shrink-0 space-y-1">
+                <div class="text-sm font-mono font-black ${balRmt > 0 ? 'text-emerald-700' : 'text-slate-400'}">${primaryBal}</div>
+                <div class="flex items-center justify-end gap-1">
+                  <button type="button" onclick="selectRmMaterialForEntry('${mat}', 'INWARD')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">+ In</button>
+                  <button type="button" onclick="selectRmMaterialForEntry('${mat}', 'OUTWARD')" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold">- Out</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      setText('rmAllMovementsCount', String(rmTransactions.length));
+    };
 
     window.deletePlanItem = function(planId) {
       if (currentUserRole !== 'OWNER') {
