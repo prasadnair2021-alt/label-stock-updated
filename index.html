@@ -2146,27 +2146,105 @@
       }
     }
 
-    window.onRoleSelectChange = function(newRole) {
-      if (newRole === 'OWNER' && currentUserRole !== 'OWNER' && !isPrasadAdminUnlocked) {
-        // Revert dropdown visually until Prasad enters Owner PIN
-        if (el('activeUserRoleSelect')) el('activeUserRoleSelect').value = currentUserRole;
-        pendingRoleSwitch = 'OWNER';
-        if (el('prasadPinInput')) el('prasadPinInput').value = '';
-        if (el('prasadNewPinInput')) el('prasadNewPinInput').value = '';
-        const modal = el('prasadAdminModal');
-        if (modal) {
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-        }
+    function getPrasadOwnerPin() {
+      try {
+        return localStorage.getItem(PRASAD_PIN_STORAGE_KEY) || '2026';
+      } catch (e) {
+        return '2026';
+      }
+    }
+
+    function updatePrasadAdminBadge() {
+      const btn = el('btnPrasadAdminLock');
+      if (!btn) return;
+      if (isPrasadAdminUnlocked) {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 text-xs font-extrabold flex items-center gap-1.5';
+        btn.innerHTML = `<i class="fa-solid fa-lock-open text-amber-700"></i><span>Prasad Admin Edit: UNLOCKED (Click to Lock)</span>`;
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold flex items-center gap-1.5';
+        btn.innerHTML = `<i class="fa-solid fa-lock text-amber-600"></i><span>Prasad Admin Edit: LOCKED</span>`;
+      }
+    }
+
+    window.togglePrasadAdminModal = function() {
+      if (isPrasadAdminUnlocked) {
+        isPrasadAdminUnlocked = false;
+        updatePrasadAdminBadge();
+        renderRmRegister();
+        showToast('Prasad Admin Edit mode locked');
         return;
       }
-      applyUserRole(newRole, true);
-      const roleNames = {
-        OWNER: 'Prasad (Owner) — Full Access Enabled',
-        SALES: 'Sales Person — Quote Builder + View/Print Production Planning',
-        STOCK: 'Store Person — Raw Material Stock + View/Print Production Planning'
-      };
-      showToast(roleNames[newRole] || 'Role switched');
+      pendingRoleSwitch = null;
+      setText('roleAuthModalTitle', 'Prasad (Owner) Authorization');
+      setText('roleAuthModalDesc', 'Only Prasad (Owner) can unlock stock editing/deletion. Enter Owner PIN.');
+      setText('roleAuthPinLabel', 'Prasad Owner PIN');
+      if (el('prasadChangePinRow')) el('prasadChangePinRow').classList.remove('hidden');
+      if (el('prasadPinInput')) el('prasadPinInput').value = '';
+      if (el('prasadNewPinInput')) el('prasadNewPinInput').value = '';
+      const modal = el('prasadAdminModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => { if (el('prasadPinInput')) el('prasadPinInput').focus(); }, 50);
+      }
+    };
+
+    window.closePrasadAdminModal = function() {
+      pendingRoleSwitch = null;
+      const modal = el('prasadAdminModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    };
+
+    window.verifyPrasadPin = function() {
+      const entered = getStr('prasadPinInput');
+      const targetRole = pendingRoleSwitch;
+
+      if (targetRole === 'SALES') {
+        if (entered !== SALES_ROLE_PIN) {
+          showToast('Invalid Sales Person PIN! (Use 2027)');
+          return;
+        }
+        closePrasadAdminModal();
+        applyUserRole('SALES', true);
+        showToast('Sales Person Access Unlocked');
+        return;
+      }
+
+      if (targetRole === 'STOCK') {
+        if (entered !== STORE_ROLE_PIN) {
+          showToast('Invalid Store Person PIN! (Use 2026)');
+          return;
+        }
+        closePrasadAdminModal();
+        applyUserRole('STOCK', true);
+        showToast('Store Person Access Unlocked');
+        return;
+      }
+
+      // Otherwise verifying Prasad (Owner) PIN
+      const currentOwnerPin = getPrasadOwnerPin();
+      if (entered !== currentOwnerPin) {
+        showToast('Invalid Owner PIN! (Use 2026)');
+        return;
+      }
+      const newPin = getStr('prasadNewPinInput');
+      if (newPin && newPin.length >= 4) {
+        try {
+          localStorage.setItem(PRASAD_PIN_STORAGE_KEY, newPin);
+        } catch (e) {}
+      }
+      isPrasadAdminUnlocked = true;
+      closePrasadAdminModal();
+      if (targetRole === 'OWNER') {
+        applyUserRole('OWNER', true);
+      }
+      updatePrasadAdminBadge();
+      renderRmRegister();
+      renderPlanningTable();
+      showToast('Prasad (Owner) Full Access Unlocked');
     };
 
     window.onRoleSelectChange = function(newRole) {
@@ -2182,8 +2260,8 @@
       };
       const descs = {
         OWNER: 'Only Prasad (Owner) has authority to access Owner mode, edit Production Planning, or edit/delete stock records.',
-        SALES: 'Enter the Sales Person PIN to open Quote Builder, Cost Sheet & View/Print Production Planning.',
-        STOCK: 'Enter the Store Person PIN to open Raw Material Stock & View/Print Production Planning.'
+        SALES: 'Enter the Sales Person PIN (2027) to open Quote Builder, Cost Sheet & View/Print Production Planning.',
+        STOCK: 'Enter the Store Person PIN (2026) to open Raw Material Stock & View/Print Production Planning.'
       };
 
       setText('roleAuthModalTitle', titles[newRole] || 'Role Authorization');
