@@ -1374,6 +1374,16 @@
           </div>
         </div>
 
+        <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-slate-900"><i class="fa-solid fa-clock-rotate-left text-indigo-600 mr-1"></i>Live Edit Activity Log (All PCs)</span>
+            <button type="button" onclick="clearLiveActivityLog()" class="text-[10px] font-bold text-slate-400 hover:text-rose-600">Clear Log</button>
+          </div>
+          <div id="liveActivityLogList" class="max-h-40 overflow-y-auto divide-y divide-slate-100 text-[11px] bg-slate-50 rounded-lg border border-slate-100 p-2">
+            <div class="text-center text-slate-400 py-3">No recent edits recorded yet.</div>
+          </div>
+        </div>
+
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="font-extrabold text-amber-950">Update GitHub Pages (label-stock-updated):</span>
@@ -1847,6 +1857,8 @@
     const ACTIVE_ROLE_STORAGE_KEY = 'prahaar_active_user_role_v1';
     const LIVE_ROOM_ID_KEY = 'prahaar_live_sync_room_id_v1';
     const DEFAULT_LIVE_ROOM_ID = 'prahaar-packaging-vapi-2026';
+    const ACTIVITY_LOG_KEY = 'prahaar_live_activity_log_v1';
+    let liveActivityLog = [];
     let gunInstance = null;
     let gunRoomNode = null;
     let isApplyingRemoteSync = false;
@@ -3254,6 +3266,7 @@
     }
 
     function initLiveMultiPcSync() {
+      loadActivityLogFromStorage();
       if (typeof Gun === 'undefined') {
         updateSyncUiIndicator('ok', 'Backup & Sync');
         return;
@@ -3295,6 +3308,14 @@
               setText('rmStockBadgeCount', String(rmTransactions.length));
               renderRmRegister();
             }
+            if (Array.isArray(parsed.activityLog)) {
+              liveActivityLog = parsed.activityLog.slice(0, 50);
+              try { localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(liveActivityLog)); } catch (e) {}
+              renderLiveActivityLog();
+            }
+            if (data.lastActionText) {
+              showToast(`Live Update: ${data.lastActionText}`);
+            }
             updateSyncUiIndicator('ok');
           } catch (err) {
             console.error('Live sync parse error:', err);
@@ -3307,7 +3328,53 @@
       }
     }
 
-    window.pushLiveRoomState = function(showAlert = false) {
+    function loadActivityLogFromStorage() {
+      try {
+        const raw = localStorage.getItem(ACTIVITY_LOG_KEY);
+        liveActivityLog = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(liveActivityLog)) liveActivityLog = [];
+      } catch (e) {
+        liveActivityLog = [];
+      }
+      renderLiveActivityLog();
+    }
+
+    function renderLiveActivityLog() {
+      const box = el('liveActivityLogList');
+      if (!box) return;
+      if (!liveActivityLog.length) {
+        box.innerHTML = `<div class="text-center text-slate-400 py-3">No recent edits recorded yet.</div>`;
+        return;
+      }
+      box.innerHTML = liveActivityLog.map((entry) => `
+        <div class="py-1.5 flex items-start justify-between gap-2">
+          <div>
+            <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-extrabold text-[9.5px] mr-1">${entry.role}</span>
+            <span class="font-semibold text-slate-800">${entry.action}</span>
+          </div>
+          <span class="font-mono text-[10px] text-slate-400 whitespace-nowrap">${entry.time}</span>
+        </div>
+      `).join('');
+    }
+
+    window.recordLiveActivity = function(actionText) {
+      const roleLabels = { OWNER: 'Prasad', SALES: 'Sales', STOCK: 'Store/QC' };
+      const roleLabel = roleLabels[currentUserRole] || currentUserRole;
+      const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      liveActivityLog.unshift({ role: roleLabel, action: actionText, time: timeStr });
+      if (liveActivityLog.length > 50) liveActivityLog = liveActivityLog.slice(0, 50);
+      try { localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(liveActivityLog)); } catch (e) {}
+      renderLiveActivityLog();
+      if (!isApplyingRemoteSync) pushLiveRoomState(false, `${roleLabel}: ${actionText}`);
+    };
+
+    window.clearLiveActivityLog = function() {
+      liveActivityLog = [];
+      try { localStorage.setItem(ACTIVITY_LOG_KEY, '[]'); } catch (e) {}
+      renderLiveActivityLog();
+    };
+
+    window.pushLiveRoomState = function(showAlert = false, actionText = '') {
       if (!gunRoomNode) {
         if (showAlert) showToast('Live relay initializing — please wait a second');
         return;
@@ -3318,10 +3385,11 @@
         const payload = JSON.stringify({
           costLedger,
           planningQueue,
-          rmTransactions
+          rmTransactions,
+          activityLog: liveActivityLog
         });
         updateSyncUiIndicator('syncing', 'Syncing...');
-        gunRoomNode.put({ updatedAt: ts, payload });
+        gunRoomNode.put({ updatedAt: ts, payload, lastActionText: actionText || '' });
         setTimeout(() => updateSyncUiIndicator('ok'), 600);
         if (showAlert) showToast(`Synced to all PCs in room "${getLiveRoomId()}"!`);
       } catch (e) {
@@ -3717,6 +3785,7 @@
       rmTransactions.unshift(newEntry);
       saveRmToStorage();
       renderRmRegister();
+      recordLiveActivity(`Inward ${material} (${widthMm}mm, ${fmtNum(rmt, 0)} RMT)`);
 
       if (el('inwardSupplierName')) el('inwardSupplierName').value = '';
       if (el('inwardBillNo')) el('inwardBillNo').value = '';
@@ -3822,6 +3891,7 @@
       saveRmToStorage();
       renderRmRegister();
       recalcOutwardBatch();
+      recordLiveActivity(`Outward ${material} (${fmtNum(rmt, 0)} RMT) for ${jobCode}`);
       showToast(`Issued ${fmtNum(rmt, 1)} RMT (${rollBatchId}) to Job ${jobCode}`);
     };
 
