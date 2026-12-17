@@ -138,8 +138,8 @@
             <span class="hidden sm:inline">Install App</span>
           </button>
           <button type="button" id="hdrBtnLiveSync" onclick="openCloudSyncModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-2xs">
-            <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-200 animate-pulse"></span>
-            <span id="liveSyncBtnLabel">Live Sync • Ready</span>
+            <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-200"></span>
+            <span id="liveSyncBtnLabel">Backup &amp; Sync</span>
           </button>
           <button type="button" id="hdrBtnCompany" onclick="openCompanyModal()" class="hidden md:flex px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold items-center gap-1.5">
             <i class="fa-solid fa-building"></i>
@@ -1351,42 +1351,42 @@
             <div class="text-[10px] font-bold uppercase text-slate-500">Live Sync Status</div>
             <div id="cloudSyncStatusText" class="text-xs font-extrabold text-emerald-700 mt-0.5">Connected to Google Sheets Live DB</div>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="openCloudTestUrl()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold" title="Open Apps Script URL directly to test">
-              Test Link
-            </button>
-            <button type="button" onclick="syncNowFromCloud(true)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold flex items-center gap-1.5">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              <span>Sync Now</span>
-            </button>
+  <!-- MULTI-DEVICE BACKUP, SHARE & SYNC MODAL (NO GOOGLE APPS SCRIPT) -->
+  <div id="cloudSyncModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-arrows-rotate text-base"></i>
+          <span class="text-sm font-extrabold">Backup, Transfer &amp; Sync (No Google Script)</span>
+        </div>
+        <button type="button" onclick="closeCloudSyncModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs text-slate-700">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-emerald-700">Database Mode</div>
+            <div id="cloudSyncStatusText" class="text-xs font-extrabold text-emerald-950 mt-0.5">Instant Local Storage (No Offline Errors)</div>
           </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">READY</span>
         </div>
 
-        <!-- Copyable Google Apps Script Code.gs -->
-        <div class="p-3 rounded-xl bg-slate-900 text-slate-100 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Google Apps Script (Code.gs)</span>
-            <button type="button" onclick="copyGoogleAppsScriptCode()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold flex items-center gap-1">
-              <i class="fa-regular fa-copy"></i>
-              <span>Copy Script</span>
-            </button>
-          </div>
-          <pre id="googleAppsScriptCodeBlock" class="text-[10px] font-mono text-slate-300 overflow-x-auto max-h-28 leading-relaxed select-all">function doGet(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName('LiveState') || ss.insertSheet('LiveState');
-  var raw = sh.getRange('A1').getValue();
-  var data = raw ? JSON.parse(raw) : { costLedger: [], planningQueue: [], rmTransactions: [], updatedAt: 0 };
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, data: data })).setMimeType(ContentService.MimeType.JSON);
-}
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="font-extrabold text-slate-900">1. Send This PC's Exact Data to QC / Store / Sales Laptop:</div>
+          <p class="text-[11px] text-slate-600">Downloads a tiny <code>prahaar-live-backup.json</code> file containing all your Quotes, Production Jobs, and Raw Material Stock. Send it on WhatsApp or Email to your QC laptop.</p>
+          <button type="button" onclick="exportFullJsonBackup()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs">
+            <i class="fa-solid fa-file-export"></i>
+            <span>Export Full Backup File (.json)</span>
+          </button>
+        </div>
 
-function doPost(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName('LiveState') || ss.insertSheet('LiveState');
-  var payload = JSON.parse(e.postData.contents);
-  sh.getRange('A1').setValue(JSON.stringify(payload));
-  sh.getRange('A2').setValue('Last Synced: ' + new Date().toLocaleString());
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: payload.updatedAt })).setMimeType(ContentService.MimeType.JSON);
-}</pre>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="font-extrabold text-slate-900">2. Load Backup File onto QC / Store / Sales Laptop:</div>
+          <p class="text-[11px] text-slate-600">On the other laptop, click below and select the <code>prahaar-live-backup.json</code> file — it immediately updates all Cost Sheet, Production Planning &amp; Stock numbers.</p>
+          <input type="file" id="jsonBackupFileInput" accept=".json" onchange="importFullJsonBackup(event)" class="hidden" />
+          <button type="button" onclick="document.getElementById('jsonBackupFileInput').click()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs">
+            <i class="fa-solid fa-file-import"></i>
+            <span>Import Backup File (.json)</span>
+          </button>
         </div>
 
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
@@ -1397,7 +1397,7 @@ function doPost(e) {
               <span>Download index.html</span>
             </button>
           </div>
-          <p class="text-[10.5px] text-amber-900">Upload downloaded <code>index.html</code> to <a href="https://github.com/prasadnair2021-alt/label-stock-updated" target="_blank" rel="noopener noreferrer" class="underline font-bold">github.com/prasadnair2021-alt/label-stock-updated</a> so all PCs run this version.</p>
+          <p class="text-[10.5px] text-amber-900">Upload downloaded <code>index.html</code> to <a href="https://github.com/prasadnair2021-alt/label-stock-updated" target="_blank" rel="noopener noreferrer" class="underline font-bold">github.com/prasadnair2021-alt/label-stock-updated</a> so all PCs run this clean version.</p>
         </div>
       </div>
       <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end">
@@ -1857,9 +1857,6 @@ function doPost(e) {
     const QUOTE_SEQ_STORAGE_KEY = 'prahaar_packaging_quote_seq_v1';
     const RM_STOCK_STORAGE_KEY = 'prahaar_packaging_rm_stock_v1';
     const PRASAD_PIN_STORAGE_KEY = 'prahaar_prasad_owner_pin_v1';
-    const CLOUD_SYNC_URL_KEY = 'prahaar_cloud_sync_url_v1';
-    const CLOUD_LAST_UPDATED_KEY = 'prahaar_cloud_last_updated_v1';
-    const DEFAULT_DEPLOYMENT_ID = 'AKfycbwIzu9S4sCP01ljznI02BHncVh5h2NIrd_sDYQCrIaxQTAzWP4sE9R59LisaNSUf0BD';
     const SALES_ROLE_PIN = '2027';
     const STORE_ROLE_PIN = '2026';
     const ACTIVE_ROLE_STORAGE_KEY = 'prahaar_active_user_role_v1';
@@ -1965,11 +1962,10 @@ function doPost(e) {
       });
 
       window.addEventListener('online', () => {
-        updateSyncUiIndicator('syncing', 'Live Sync • Reconnecting...');
-        pullCloudState(false, false);
+        updateSyncUiIndicator('ok', 'Backup & Sync');
       });
       window.addEventListener('offline', () => {
-        updateSyncUiIndicator('error', 'Offline Mode');
+        updateSyncUiIndicator('ok', 'Backup & Sync');
       });
     }
 
@@ -2936,7 +2932,21 @@ function doPost(e) {
     function saveLedgerToStorage() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(costLedger)); } catch (e) {}
       setText('ledgerBadgeCount', String(costLedger.length));
-      pushCloudState(false);
+    }
+
+    function loadPlanningFromStorage() {
+      try {
+        const raw = localStorage.getItem(PLANNING_STORAGE_KEY);
+        planningQueue = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(planningQueue)) planningQueue = [];
+      } catch (e) { planningQueue = []; }
+      setText('planningBadgeCount', String(planningQueue.length));
+      renderPlanningTable();
+    }
+
+    function savePlanningToStorage() {
+      try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
+      setText('planningBadgeCount', String(planningQueue.length));
     }
 
     function loadPlanningFromStorage() {
@@ -3169,120 +3179,20 @@ function doPost(e) {
     }
 
     function updateSyncUiIndicator(state, label) {
-      setText('liveSyncBtnLabel', label);
+      setText('liveSyncBtnLabel', label || 'Backup & Sync');
       const dot = el('liveSyncDot');
-      if (dot) {
-        dot.className = state === 'error'
-          ? 'w-2 h-2 rounded-full bg-rose-300'
-          : (state === 'syncing' ? 'w-2 h-2 rounded-full bg-amber-300 animate-ping' : 'w-2 h-2 rounded-full bg-emerald-200 animate-pulse');
-      }
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-200';
       if (el('cloudSyncStatusText')) {
-        setText('cloudSyncStatusText', label);
+        setText('cloudSyncStatusText', 'Instant Local Storage (No Google Script Needed)');
       }
     }
 
-    function applyCloudPayload(data) {
-      if (!data || typeof data !== 'object') return;
-      if (Array.isArray(data.costLedger)) {
-        costLedger = data.costLedger;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(costLedger)); } catch (e) {}
-        setText('ledgerBadgeCount', String(costLedger.length));
-        renderLedgerTable();
+    window.openCloudSyncModal = function() {
+      const modal = el('cloudSyncModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
       }
-      if (Array.isArray(data.planningQueue)) {
-        planningQueue = data.planningQueue;
-        try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
-        setText('planningBadgeCount', String(planningQueue.length));
-        renderPlanningTable();
-      }
-      if (Array.isArray(data.rmTransactions)) {
-        rmTransactions = data.rmTransactions;
-        try { localStorage.setItem(RM_STOCK_STORAGE_KEY, JSON.stringify(rmTransactions)); } catch (e) {}
-        setText('rmStockBadgeCount', String(rmTransactions.length));
-        renderRmRegister();
-      }
-      if (data.updatedAt) {
-        try { localStorage.setItem(CLOUD_LAST_UPDATED_KEY, String(data.updatedAt)); } catch (e) {}
-      }
-    }
-
-    async function pushCloudState(notify = false) {
-      const url = resolveCloudSyncUrl();
-      if (!url) return;
-      const nowTs = Date.now();
-      try { localStorage.setItem(CLOUD_LAST_UPDATED_KEY, String(nowTs)); } catch (e) {}
-      updateSyncUiIndicator('syncing', 'Live Sync • Saving...');
-      const payload = {
-        updatedAt: nowTs,
-        costLedger,
-        planningQueue,
-        rmTransactions
-      };
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        const hhmm = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        updateSyncUiIndicator('ok', `Live Sync • ${hhmm}`);
-        if (notify) showToast('Pushed this PC\'s exact data to Google Sheets Cloud!');
-      } catch (err) {
-        console.warn('Cloud push warning:', err);
-        updateSyncUiIndicator('error', 'Live Sync • Retry');
-        if (notify) showToast('Could not reach Google Sheet — check internet connection');
-      }
-    }
-
-    async function pullCloudState(forceOverwrite = false, notify = false) {
-      const url = resolveCloudSyncUrl();
-      if (!url) return;
-      if (notify) updateSyncUiIndicator('syncing', 'Live Sync • Pulling...');
-      try {
-        const res = await fetch(`${url}?t=${Date.now()}`, {
-          method: 'GET',
-          redirect: 'follow',
-          cache: 'no-store'
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        if (text.trim().startsWith('<')) {
-          throw new Error('Google returned a login page — set Who has access to Anyone');
-        }
-        const json = JSON.parse(text);
-        if (json && json.ok && json.data) {
-          const remoteTs = Number(json.data.updatedAt || 0);
-          let localTs = 0;
-          try { localTs = Number(localStorage.getItem(CLOUD_LAST_UPDATED_KEY) || 0); } catch (e) {}
-          const hasRemoteRecords = (Array.isArray(json.data.costLedger) && json.data.costLedger.length > 0)
-            || (Array.isArray(json.data.planningQueue) && json.data.planningQueue.length > 0)
-            || (Array.isArray(json.data.rmTransactions) && json.data.rmTransactions.length > 0);
-
-          if (forceOverwrite || (remoteTs > localTs && (hasRemoteRecords || remoteTs > 0))) {
-            applyCloudPayload(json.data);
-          }
-          const hhmm = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          updateSyncUiIndicator('ok', `Live Sync • ${hhmm}`);
-          if (notify) showToast('Synced latest shared data from Google Sheets!');
-        } else {
-          throw new Error('Unexpected response format');
-        }
-      } catch (err) {
-        console.warn('Cloud pull warning:', err);
-        updateSyncUiIndicator('error', 'Live Sync • Offline');
-        if (notify) {
-          const msg = (err && err.message && err.message.includes('login page'))
-            ? 'Apps Script is asking for login — set "Who has access" to Anyone and re-deploy!'
-            : 'Sync failed — click "Test Link" in Live Sync to verify your Apps Script URL';
-          showToast(msg);
-        }
-      }
-    }
-
-    window.openCloudTestUrl = function() {
-      const url = resolveCloudSyncUrl();
-      window.open(url, '_blank', 'noopener,noreferrer');
     };
 
     window.closeCloudSyncModal = function() {
@@ -3293,1159 +3203,60 @@ function doPost(e) {
       }
     };
 
-    window.saveCloudSyncUrl = function() {
-      const val = getStr('cloudSyncUrlInput', DEFAULT_DEPLOYMENT_ID);
-      try { localStorage.setItem(CLOUD_SYNC_URL_KEY, val); } catch (e) {}
-      showToast('Cloud Sync Deployment ID saved');
-      pullCloudState(true, true);
-    };
-
-    window.syncNowFromCloud = function(notify = true) {
-      pullCloudState(true, notify);
-    };
-
-    window.forcePushLocalToCloud = function() {
-      pushCloudState(true);
-    };
-
-    window.forcePullCloudToLocal = function() {
-      pullCloudState(true, true);
-    };
-
-    window.copyGoogleAppsScriptCode = function() {
-      const pre = el('googleAppsScriptCodeBlock');
-      const code = pre ? pre.textContent : '';
-      if (!code) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => showToast('Copied Google Apps Script (Code.gs) to clipboard!'));
-      } else {
-        showToast('Select and copy the Code.gs block above');
-      }
-    };
-
-    window.downloadDeployHtml = function() {
+    window.exportFullJsonBackup = function() {
       try {
-        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const backup = {
+          exportedAt: new Date().toISOString(),
+          companyProfile,
+          costLedger,
+          planningQueue,
+          rmTransactions
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'index.html';
+        a.download = `prahaar-live-backup-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        showToast('Downloaded index.html — upload it to github.com/prasadnair2021-alt/label-stock-updated');
+        showToast('Exported prahaar-live-backup.json — send to QC/Store laptop!');
       } catch (err) {
         console.error(err);
-        showToast('Could not download index.html');
+        showToast('Could not export backup file');
       }
     };
 
-    window.resetForm = function() {
-      if (el('customerName')) el('customerName').value = '';
-      if (el('jobName')) el('jobName').value = '';
-      if (el('labelWidth')) el('labelWidth').value = 85;
-      if (el('labelLength')) el('labelLength').value = 48;
-      if (el('numColors')) el('numColors').value = 4;
-      if (el('coreSize')) el('coreSize').value = '3" (76mm)';
-      if (el('finishingType')) el('finishingType').value = 'UV Gloss Varnish';
-      if (el('orderQty')) el('orderQty').value = 25000;
-      if (el('substrateSelect')) el('substrateSelect').selectedIndex = 0;
-      if (el('materialRate')) el('materialRate').value = '24.50';
-      if (el('wastagePct')) el('wastagePct').value = 10;
-      if (el('profitMarginSlider')) el('profitMarginSlider').value = 20;
-      setText('profitMarginBadge', '20%');
-      if (el('cylinderTeeth')) el('cylinderTeeth').value = 84;
-      if (el('upsAcross')) el('upsAcross').value = 2;
-      if (el('upsAround')) el('upsAround').value = 5;
-      if (el('aroundGap')) el('aroundGap').value = '5.34';
-      setOrderType('new');
-      setLabelMode('single');
-      setWinding('F4');
-      setBackWinding('F3');
-      activeQuoteNo = getNextQuoteNumber(true);
-      syncActiveQuoteDisplay();
-      recalculateAll();
-      showToast('Quote form reset');
-    };
-
-    function loadRmFromStorage() {
-      try {
-        const raw = localStorage.getItem(RM_STOCK_STORAGE_KEY);
-        rmTransactions = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(rmTransactions)) rmTransactions = [];
-      } catch (e) {
-        rmTransactions = [];
-      }
-      const todayIso = new Date().toISOString().slice(0, 10);
-      if (el('inwardDate') && !el('inwardDate').value) el('inwardDate').value = todayIso;
-      if (el('outwardDate') && !el('outwardDate').value) el('outwardDate').value = todayIso;
-      setText('rmStockBadgeCount', String(rmTransactions.length));
-      recalcInwardBatch();
-      recalcOutwardBatch();
-      renderRmRegister();
-    }
-
-    function saveRmToStorage() {
-      try {
-        localStorage.setItem(RM_STOCK_STORAGE_KEY, JSON.stringify(rmTransactions));
-      } catch (e) {}
-      setText('rmStockBadgeCount', String(rmTransactions.length));
-      pushCloudState(false);
-    }
-
-    function generateNextRollBatchId(type, numRolls = 1) {
-      const prefix = type === 'OUTWARD' ? 'ISS-RL-' : 'GRN-RL-';
-      let maxNum = 1000;
-      rmTransactions.forEach((t) => {
-        if (!t.rollBatchId || !t.rollBatchId.startsWith(prefix)) return;
-        const nums = t.rollBatchId.match(/\d+/g);
-        if (nums) {
-          nums.forEach((nStr) => {
-            const val = parseInt(nStr, 10);
-            if (Number.isFinite(val) && val > maxNum) maxNum = val;
-          });
-        }
-      });
-      const start = maxNum + 1;
-      const count = Math.max(1, Math.round(Number(numRolls) || 1));
-      const end = start + count - 1;
-      return count === 1 ? `${prefix}${start}` : `${prefix}${start}..${end}`;
-    }
-
-    function expandRollBatchIds(rollBatchId, numRolls = 1) {
-      const count = Math.max(1, Math.round(Number(numRolls) || 1));
-      if (!rollBatchId) {
-        return Array.from({ length: count }, (_, i) => `GRN-RL-${1001 + i}`);
-      }
-      const rangeMatch = String(rollBatchId).match(/^(.*?)(\d+)\.\.(\d+)$/);
-      if (rangeMatch) {
-        const pfx = rangeMatch[1];
-        const s = parseInt(rangeMatch[2], 10);
-        const e = parseInt(rangeMatch[3], 10);
-        const list = [];
-        for (let i = s; i <= e; i++) list.push(`${pfx}${i}`);
-        return list;
-      }
-      return [String(rollBatchId)];
-    }
-
-    function getAvailableStockForMaterialWidth(material, widthMm) {
-      const wKey = Number(widthMm).toFixed(1);
-      let inRmt = 0, outRmt = 0, inSqm = 0, outSqm = 0, inKg = 0, outKg = 0;
-      const isArt = material === '90 GSM Art Paper';
-      rmTransactions.forEach((t) => {
-        if (t.material !== material) return;
-        if (Number(t.widthMm).toFixed(1) !== wKey) return;
-        const kg = isArt ? Number(t.weightKg ?? ((t.sqmt || 0) * 0.09)) : 0;
-        if (t.type === 'INWARD') {
-          inRmt += Number(t.rmt || 0);
-          inSqm += Number(t.sqmt || 0);
-          inKg += kg;
-        } else {
-          outRmt += Number(t.rmt || 0);
-          outSqm += Number(t.sqmt || 0);
-          outKg += kg;
-        }
-      });
-      return {
-        rmt: Math.max(0, inRmt - outRmt),
-        sqmt: Math.max(0, inSqm - outSqm),
-        kg: Math.max(0, inKg - outKg)
-      };
-    }
-
-    window.recalcInwardBatch = function() {
-      const mat = getStr('inwardMaterialSelect', 'Chromo Paper - Matt');
-      const isArt = mat === '90 GSM Art Paper';
-      const kgRow = el('inwardArtPaperKgRow');
-      if (kgRow) kgRow.classList.toggle('hidden', !isArt);
-
-      const widthMm = Math.max(1, getNum('inwardWidthMm', 175));
-      const lenRmt = Math.max(1, getNum('inwardLengthRmt', 1500));
-      const rolls = Math.max(1, Math.round(getNum('inwardNumRolls', 1)));
-
-      const totalRmt = lenRmt * rolls;
-      const sqmtPerRoll = (widthMm * lenRmt) / 1000;
-      const totalSqmt = sqmtPerRoll * rolls;
-
-      if (isArt && el('inwardWeightKg')) {
-        el('inwardWeightKg').value = (totalSqmt * 0.09).toFixed(2);
-      }
-
-      const summaryEl = el('inwardBatchSummary');
-      if (summaryEl) {
-        if (isArt) {
-          const totalKg = getNum('inwardWeightKg', totalSqmt * 0.09);
-          summaryEl.innerHTML = `${widthMm} mm × ${fmtNum(lenRmt, 2)} RMT × ${rolls} Rolls = <span class="text-amber-400">${fmtNum(totalRmt, 2)} RMT</span> | <span class="text-emerald-400">${fmtNum(totalKg / rolls, 2)} Kgs/roll</span> | <span class="text-sky-400">${fmtNum(totalKg, 2)} Kgs Total</span>`;
-        } else {
-          summaryEl.innerHTML = `${widthMm} mm × ${fmtNum(lenRmt, 2)} RMT × ${rolls} Rolls = <span class="text-amber-400">${fmtNum(totalRmt, 2)} RMT</span> | <span class="text-emerald-400">${fmtNum(sqmtPerRoll, 2)} SQMTR/roll</span> | <span class="text-sky-400">${fmtNum(totalSqmt, 2)} SQMTR Total</span>`;
-        }
-      }
-      validateInwardForm();
-    };
-
-    window.onInwardKgInput = function() {
-      const widthMm = Math.max(1, getNum('inwardWidthMm', 175));
-      const rolls = Math.max(1, Math.round(getNum('inwardNumRolls', 1)));
-      const totalKg = Math.max(0.01, getNum('inwardWeightKg', 23.63));
-      const totalSqmt = totalKg / 0.09;
-      const totalRmt = (totalSqmt * 1000) / widthMm;
-      const lenPerRoll = totalRmt / rolls;
-      if (el('inwardLengthRmt')) {
-        el('inwardLengthRmt').value = lenPerRoll.toFixed(2);
-      }
-      recalcInwardBatch();
-    };
-
-    window.saveInwardEntry = function() {
-      const material = getStr('inwardMaterialSelect');
-      if (!APPROVED_RM_LIST.includes(material)) {
-        showToast('Only the 9 approved raw materials are permitted');
-        return;
-      }
-      const widthMm = Math.max(1, getNum('inwardWidthMm', 175));
-      const lengthPerRoll = Math.max(1, getNum('inwardLengthRmt', 1500));
-      const numRolls = Math.max(1, Math.round(getNum('inwardNumRolls', 1)));
-      const partyOrJob = getStr('inwardSupplierName');
-      const billOrCode = getStr('inwardBillNo');
-      const date = getStr('inwardDate', new Date().toISOString().slice(0, 10));
-      const personBy = getStr('inwardReceivedBy', 'Prasad (Owner)');
-
-      if (!partyOrJob || !billOrCode) {
-        showToast('Please enter Supplier / Party Name and Bill / Challan No.');
-        return;
-      }
-
-      const rmt = lengthPerRoll * numRolls;
-      const sqmt = (widthMm * rmt) / 1000;
-      const isArt = material === '90 GSM Art Paper';
-      const weightKg = isArt ? Math.max(0.01, getNum('inwardWeightKg', sqmt * 0.09)) : 0;
-      const rollBatchId = generateNextRollBatchId('INWARD', numRolls);
-
-      const newEntry = {
-        id: 'RM-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-        type: 'INWARD',
-        rollBatchId,
-        material,
-        date,
-        widthMm,
-        lengthPerRoll,
-        numRolls,
-        rmt,
-        sqmt,
-        weightKg,
-        partyOrJob,
-        billOrCode,
-        personBy
-      };
-
-      rmTransactions.unshift(newEntry);
-      saveRmToStorage();
-      renderRmRegister();
-
-      if (el('inwardSupplierName')) el('inwardSupplierName').value = '';
-      if (el('inwardBillNo')) el('inwardBillNo').value = '';
-      validateInwardForm();
-      showToast(`Saved Inward GRN (${rollBatchId}) • Opening Barcode Labels...`);
-      printRollBarcodes(newEntry.id);
-    };
-
-    function populateOutwardJobDropdown() {
-      const sel = el('outwardJobSelect');
-      if (!sel) return;
-      const currentVal = sel.value;
-      const jobs = planningQueue.length ? planningQueue : costLedger;
-      sel.innerHTML = `<option value="">-- Select Approved Job ID (Required) --</option>` + jobs.map((j) => {
-        const code = j.jobCardNo || j.quoteNo;
-        return `<option value="${code}">${code} • ${j.jobName} (${j.customerName} | ${Number(j.webWidthMm).toFixed(1)}mm)</option>`;
-      }).join('');
-      if (currentVal) sel.value = currentVal;
-    }
-
-    window.onSelectOutwardJob = function(jobCode) {
-      const jobs = [...planningQueue, ...costLedger];
-      const job = jobs.find((j) => (j.jobCardNo || j.quoteNo) === jobCode);
-      if (!job) {
-        if (el('outwardJobName')) el('outwardJobName').value = '';
-        if (el('outwardJobCodeParty')) el('outwardJobCodeParty').value = '';
-        recalcOutwardBatch();
-        return;
-      }
-      if (el('outwardJobName')) el('outwardJobName').value = job.jobName || '';
-      if (el('outwardJobCodeParty')) el('outwardJobCodeParty').value = `${jobCode} • ${job.customerName || ''}`;
-      if (APPROVED_RM_LIST.includes(job.substrateName) && el('outwardMaterialSelect')) {
-        el('outwardMaterialSelect').value = job.substrateName;
-      }
-      if (el('outwardWidthMm')) el('outwardWidthMm').value = Number(job.webWidthMm).toFixed(1);
-      if (el('outwardLengthRmt')) el('outwardLengthRmt').value = Math.ceil(Number(job.grossRmt) || 500);
-      if (el('outwardNumRolls')) el('outwardNumRolls').value = 1;
-      recalcOutwardBatch();
-    };
-
-    window.recalcOutwardBatch = function() {
-      const mat = getStr('outwardMaterialSelect', 'Chromo Paper - Matt');
-      const isArt = mat === '90 GSM Art Paper';
-      const kgRow = el('outwardArtPaperKgRow');
-      if (kgRow) kgRow.classList.toggle('hidden', !isArt);
-
-      const widthMm = Math.max(1, getNum('outwardWidthMm', 185));
-      const lenRmt = Math.max(1, getNum('outwardLengthRmt', 750));
-      const rolls = Math.max(1, Math.round(getNum('outwardNumRolls', 1)));
-
-      const totalRmt = lenRmt * rolls;
-      const sqmtPerRoll = (widthMm * lenRmt) / 1000;
-      const totalSqmt = sqmtPerRoll * rolls;
-
-      if (isArt && el('outwardWeightKg')) {
-        el('outwardWeightKg').value = (totalSqmt * 0.09).toFixed(2);
-      }
-
-      const summaryEl = el('outwardBatchSummary');
-      if (summaryEl) {
-        if (isArt) {
-          const totalKg = getNum('outwardWeightKg', totalSqmt * 0.09);
-          summaryEl.innerHTML = `${widthMm} mm × ${fmtNum(lenRmt, 2)} RMT × ${rolls} Rolls = <span class="text-amber-400">${fmtNum(totalRmt, 2)} RMT</span> | <span class="text-emerald-400">${fmtNum(totalKg / rolls, 2)} Kgs/roll</span> | <span class="text-sky-400">${fmtNum(totalKg, 2)} Kgs Total</span>`;
-        } else {
-          summaryEl.innerHTML = `${widthMm} mm × ${fmtNum(lenRmt, 2)} RMT × ${rolls} Rolls = <span class="text-amber-400">${fmtNum(totalRmt, 2)} RMT</span> | <span class="text-emerald-400">${fmtNum(sqmtPerRoll, 2)} SQMTR/roll</span> | <span class="text-sky-400">${fmtNum(totalSqmt, 2)} SQMTR Total</span>`;
-        }
-      }
-
-      const jobSelected = Boolean(getStr('outwardJobSelect'));
-      const avail = getAvailableStockForMaterialWidth(mat, widthMm);
-      const guard = el('outwardStockGuardBanner');
-      const btn = el('btnSaveOutward');
-
-      if (guard) {
-        if (!jobSelected) {
-          guard.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold flex items-center gap-2';
-          guard.innerHTML = `<i class="fa-solid fa-shield-halved text-amber-600"></i><span>Select an approved Job ID above. Live Stock for ${mat} (${widthMm.toFixed(1)} mm): <strong>${fmtNum(avail.rmt, 1)} RMT</strong> (${isArt ? fmtNum(avail.kg, 2) + ' Kgs' : fmtNum(avail.sqmt, 2) + ' SQMTR'}).</span>`;
-        } else if (avail.rmt <= 0 || totalRmt > avail.rmt + 0.01) {
-          guard.className = 'p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[11px] font-extrabold flex items-center gap-2';
-          guard.innerHTML = `<i class="fa-solid fa-ban text-rose-600"></i><span>BLOCKED: Insufficient stock for ${mat} (${widthMm.toFixed(1)} mm). Available: ${fmtNum(avail.rmt, 1)} RMT | Requested: ${fmtNum(totalRmt, 1)} RMT.</span>`;
-        } else {
-          guard.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-extrabold flex items-center gap-2';
-          guard.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i><span>READY TO ISSUE: Available ${fmtNum(avail.rmt, 1)} RMT → Remaining after issue: ${fmtNum(avail.rmt - totalRmt, 1)} RMT.</span>`;
-        }
-      }
-
-      if (btn) {
-        const ok = jobSelected && avail.rmt > 0 && totalRmt <= avail.rmt + 0.01;
-        btn.className = ok
-          ? 'w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs tracking-wide transition-colors shadow-sm'
-          : 'w-full py-3 rounded-xl bg-slate-800 hover:bg-amber-600 text-white font-extrabold text-xs tracking-wide transition-colors shadow-xs';
-      }
-    };
-
-    window.onOutwardKgInput = function() {
-      const widthMm = Math.max(1, getNum('outwardWidthMm', 185));
-      const rolls = Math.max(1, Math.round(getNum('outwardNumRolls', 1)));
-      const totalKg = Math.max(0.01, getNum('outwardWeightKg', 12.49));
-      const totalSqmt = totalKg / 0.09;
-      const totalRmt = (totalSqmt * 1000) / widthMm;
-      const lenPerRoll = totalRmt / rolls;
-      if (el('outwardLengthRmt')) {
-        el('outwardLengthRmt').value = lenPerRoll.toFixed(2);
-      }
-      recalcOutwardBatch();
-    };
-
-    window.saveOutwardEntry = function() {
-      const jobCode = getStr('outwardJobSelect');
-      if (!jobCode) {
-        showToast('BLOCKED: Cannot send roll outward without a valid Job ID!');
-        return;
-      }
-      const material = getStr('outwardMaterialSelect');
-      if (!APPROVED_RM_LIST.includes(material)) {
-        showToast('Invalid substrate selected');
-        return;
-      }
-
-      const widthMm = Math.max(1, getNum('outwardWidthMm', 185));
-      const lengthPerRoll = Math.max(1, getNum('outwardLengthRmt', 750));
-      const numRolls = Math.max(1, Math.round(getNum('outwardNumRolls', 1)));
-      const rmt = lengthPerRoll * numRolls;
-      const sqmt = (widthMm * rmt) / 1000;
-      const isArt = material === '90 GSM Art Paper';
-      const weightKg = isArt ? Math.max(0.01, getNum('outwardWeightKg', sqmt * 0.09)) : 0;
-
-      const avail = getAvailableStockForMaterialWidth(material, widthMm);
-      if (avail.rmt <= 0 || rmt > avail.rmt + 0.01) {
-        showToast(`BLOCKED: Only ${fmtNum(avail.rmt, 1)} RMT of ${material} (${widthMm}mm) in stock!`);
-        return;
-      }
-
-      const partyOrJob = getStr('outwardJobName', jobCode);
-      const billOrCode = getStr('outwardJobCodeParty', jobCode);
-      const date = getStr('outwardDate', new Date().toISOString().slice(0, 10));
-      const personBy = getStr('outwardIssuedBy', 'Prasad (Owner)');
-      const rollBatchId = generateNextRollBatchId('OUTWARD', numRolls);
-
-      rmTransactions.unshift({
-        id: 'RM-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-        type: 'OUTWARD',
-        rollBatchId,
-        material,
-        date,
-        widthMm,
-        lengthPerRoll,
-        numRolls,
-        rmt,
-        sqmt,
-        weightKg,
-        partyOrJob,
-        billOrCode,
-        personBy
-      });
-
-      saveRmToStorage();
-      renderRmRegister();
-      recalcOutwardBatch();
-      showToast(`Issued ${fmtNum(rmt, 1)} RMT (${rollBatchId}) to Job ${jobCode}`);
-    };
-
-    // FIFO Individual Roll Allocation per Material + Width
-    function computeFifoRollsForSizeGroup(material, widthMm) {
-      const wKey = Number(widthMm).toFixed(1);
-      const chrono = [...rmTransactions]
-        .filter((t) => t.material === material && Number(t.widthMm).toFixed(1) === wKey)
-        .reverse();
-
-      const rollsPool = [];
-      let totalOutRmt = 0;
-
-      chrono.forEach((t) => {
-        if (t.type === 'INWARD') {
-          const ids = expandRollBatchIds(t.rollBatchId, t.numRolls);
-          const perRmt = Number(t.lengthPerRoll || (t.rmt / ids.length));
-          ids.forEach((rid) => {
-            rollsPool.push({
-              rollId: rid,
-              origRmt: perRmt,
-              remRmt: perRmt,
-              widthMm: Number(t.widthMm),
-              material: t.material,
-              date: t.date,
-              party: t.partyOrJob,
-              bill: t.billOrCode
-            });
-          });
-        } else {
-          totalOutRmt += Number(t.rmt || 0);
-        }
-      });
-
-      let remToDeduct = totalOutRmt;
-      rollsPool.forEach((roll) => {
-        if (remToDeduct <= 0.001) return;
-        const take = Math.min(roll.remRmt, remToDeduct);
-        roll.remRmt = Math.max(0, roll.remRmt - take);
-        remToDeduct -= take;
-      });
-
-      const activeRolls = rollsPool.filter((r) => r.remRmt > 0.05);
-      const fullRolls = activeRolls.filter((r) => Math.abs(r.remRmt - r.origRmt) <= 0.05);
-      const partialRolls = activeRolls.filter((r) => Math.abs(r.remRmt - r.origRmt) > 0.05);
-
-      return { activeRolls, fullRolls, partialRolls };
-    }
-
-    window.printSingleRollSticker = function(rollId, material, widthMm, remRmt, origRmt, dateStr, partyStr, billStr) {
-      const isArt = material === '90 GSM Art Paper';
-      const sqmt = (Number(widthMm) * Number(remRmt)) / 1000;
-      const kg = isArt ? sqmt * 0.09 : 0;
-      const isPartial = Math.abs(Number(remRmt) - Number(origRmt)) > 0.05;
-      const measureText = isArt
-        ? `${fmtNum(kg, 2)} Kgs (${fmtNum(sqmt, 1)} m²)`
-        : `${fmtNum(sqmt, 2)} SQMTR`;
-
-      const win = window.open('', '_blank', 'width=520,height=440');
-      if (!win) {
-        showToast('Allow pop-ups to print barcode sticker');
-        return;
-      }
-      win.document.write(`
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <title>Roll Sticker — ${rollId}</title>
-            <script src="https://cdn.tailwindcss.com"><\/script>
-            <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script>
-          </head>
-          <body class="p-4 bg-white font-sans">
-            <div class="border-2 border-slate-900 rounded-xl p-4 max-w-sm mx-auto space-y-2">
-              <div class="flex items-center justify-between border-b border-slate-300 pb-1.5">
-                <div class="flex items-center gap-1.5">
-                  ${PRAHAR_LOGO_SVG_INLINE}
-                  <span class="text-xs font-black text-slate-900">${companyProfile.companyName}</span>
-                </div>
-                <span class="text-[10px] font-mono font-black px-2 py-0.5 rounded ${isPartial ? 'bg-amber-600 text-white' : 'bg-slate-900 text-white'}">${isPartial ? 'PARTIAL ROLL' : 'FULL ROLL'}</span>
-              </div>
-              <div class="flex justify-center py-1">
-                <svg id="singleRollBarcode"></svg>
-              </div>
-              <div class="grid grid-cols-2 gap-1 text-xs border-t border-slate-300 pt-2">
-                <div class="col-span-2 font-black text-sm text-slate-900">${material}</div>
-                <div><span class="text-slate-500 font-bold">Width:</span> <span class="font-mono font-black">${Number(widthMm).toFixed(1)} mm</span></div>
-                <div><span class="text-slate-500 font-bold">Bal RMT:</span> <span class="font-mono font-black text-amber-800">${fmtNum(remRmt, 1)} m</span></div>
-                <div><span class="text-slate-500 font-bold">${isArt ? 'Bal Wt:' : 'Bal Area:'}</span> <span class="font-mono font-black">${measureText}</span></div>
-                <div><span class="text-slate-500 font-bold">Orig:</span> <span class="font-mono">${fmtNum(origRmt, 0)} m</span></div>
-                <div class="col-span-2 text-[11px]"><span class="text-slate-500 font-bold">Party:</span> ${partyStr} (${billStr}) • ${dateStr}</div>
-              </div>
-            </div>
-            <script>
-              window.onload = function() {
-                JsBarcode('#singleRollBarcode', '${rollId}', { format: 'CODE128', width: 2, height: 48, displayValue: true, font: 'monospace', fontOptions: 'bold', fontSize: 14 });
-                setTimeout(function() { window.print(); }, 400);
-              };
-            <\/script>
-          </body>
-        </html>
-      `);
-      win.document.close();
-    };
-
-    window.renderRmRegister = function() {
-      populateOutwardJobDropdown();
-
-      // 1. Render 9 Approved Raw Material Live Summary Cards
-      const grid = el('rmStockSummaryGrid');
-      if (grid) {
-        grid.innerHTML = APPROVED_RM_LIST.map((mat) => {
-          const isArt = mat === '90 GSM Art Paper';
-          let inRmt = 0, outRmt = 0, inSqm = 0, outSqm = 0, inKg = 0, outKg = 0;
-          rmTransactions.forEach((t) => {
-            if (t.material !== mat) return;
-            const kg = isArt ? Number(t.weightKg ?? ((t.sqmt || 0) * 0.09)) : 0;
-            if (t.type === 'INWARD') {
-              inRmt += t.rmt || 0;
-              inSqm += t.sqmt || 0;
-              inKg += kg;
-            } else {
-              outRmt += t.rmt || 0;
-              outSqm += t.sqmt || 0;
-              outKg += kg;
-            }
-          });
-          const balRmt = Math.max(0, inRmt - outRmt);
-          const balSqm = Math.max(0, inSqm - outSqm);
-          const balKg = Math.max(0, inKg - outKg);
-          const primaryBal = isArt ? `${fmtNum(balKg, 2)} Kgs` : `${fmtNum(balSqm, 2)} m²`;
-
-          return `
-            <div class="p-3.5 rounded-xl border ${balRmt > 0 ? 'border-slate-200 bg-white' : 'border-slate-200/70 bg-slate-50/60'} flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-900 truncate">${mat}</div>
-                <div class="text-[11px] font-mono text-slate-500 mt-0.5">Bal RMT: <strong class="text-slate-800">${fmtNum(balRmt, 1)} m</strong></div>
-              </div>
-              <div class="text-right shrink-0 space-y-1">
-                <div class="text-sm font-mono font-black ${balRmt > 0 ? 'text-emerald-700' : 'text-slate-400'}">${primaryBal}</div>
-                <div class="flex items-center justify-end gap-1">
-                  <button type="button" onclick="selectRmMaterialForEntry('${mat}', 'INWARD')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">+ In</button>
-                  <button type="button" onclick="selectRmMaterialForEntry('${mat}', 'OUTWARD')" class="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold">- Out</button>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const searchQ = getStr('rmLiveSearchInput').toLowerCase();
-      const typeFilter = getStr('rmTypeFilter', 'ALL');
-
-      // 2. Group Transactions by Material + Width (mm)
-      const groupsMap = {};
-      rmTransactions.forEach((t) => {
-        if (rmActivePillFilter !== 'ALL' && t.material !== rmActivePillFilter) return;
-        const wKey = Number(t.widthMm).toFixed(1);
-        const key = `${t.material}__${wKey}`;
-        if (!groupsMap[key]) {
-          groupsMap[key] = {
-            key,
-            material: t.material,
-            widthMm: Number(t.widthMm),
-            inRmt: 0,
-            outRmt: 0,
-            inSqm: 0,
-            outSqm: 0,
-            inKg: 0,
-            outKg: 0,
-            inCount: 0,
-            outCount: 0,
-            txns: []
-          };
-        }
-        const g = groupsMap[key];
-        const isArt = t.material === '90 GSM Art Paper';
-        const kg = isArt ? Number(t.weightKg ?? ((t.sqmt || 0) * 0.09)) : 0;
-        if (t.type === 'INWARD') {
-          g.inRmt += t.rmt || 0;
-          g.inSqm += t.sqmt || 0;
-          g.inKg += kg;
-          g.inCount += t.numRolls || 1;
-        } else {
-          g.outRmt += t.rmt || 0;
-          g.outSqm += t.sqmt || 0;
-          g.outKg += kg;
-          g.outCount += t.numRolls || 1;
-        }
-        g.txns.push(t);
-      });
-
-      const groupList = Object.values(groupsMap).filter((g) => {
-        if (!searchQ) return true;
-        const blob = `${g.material} ${g.widthMm}mm ${g.txns.map((x) => `${x.rollBatchId} ${x.partyOrJob} ${x.billOrCode}`).join(' ')}`.toLowerCase();
-        return blob.includes(searchQ);
-      });
-
-      setText('rmGroupedCount', String(groupList.length));
-
-      const groupedContainer = el('rmGroupedStockList');
-      if (groupedContainer) {
-        if (!groupList.length) {
-          groupedContainer.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">No roll stock matching filter. Enter an <strong>Inward Stock Entry (GRN)</strong> above to see live size-wise stock here.</div>`;
-        } else {
-          groupedContainer.innerHTML = groupList.map((g) => {
-            const isArt = g.material === '90 GSM Art Paper';
-            const balRmt = Math.max(0, g.inRmt - g.outRmt);
-            const balSqm = Math.max(0, g.inSqm - g.outSqm);
-            const balKg = Math.max(0, g.inKg - g.outKg);
-            const fifo = computeFifoRollsForSizeGroup(g.material, g.widthMm);
-            const isExpanded = Boolean(expandedRmSizeKeys[g.key]);
-
-            const rollsLeftLabel = `${fifo.activeRolls.length} roll(s) left • ${fifo.fullRolls.length} Full + ${fifo.partialRolls.length} Partial`;
-            const partialBadgesHtml = fifo.partialRolls.map((pr) =>
-              `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 font-mono text-[10px] font-extrabold">Partial ${pr.rollId}: ${fmtNum(pr.remRmt, 1)}m left (of ${fmtNum(pr.origRmt, 0)}m)</span>`
-            ).join(' ');
-
-            const primaryMetric = isArt ? `${fmtNum(balKg, 2)} Kgs` : `${fmtNum(balSqm, 2)} sq`;
-
-            const activeRollsChips = fifo.activeRolls.map((ar) => {
-              const isPart = Math.abs(ar.remRmt - ar.origRmt) > 0.05;
-              const safeMat = ar.material.replace(/'/g, "\\'");
-              const safeParty = (ar.party || '').replace(/'/g, "\\'");
-              const safeBill = (ar.bill || '').replace(/'/g, "\\'");
-              return `
-                <button type="button" onclick="printSingleRollSticker('${ar.rollId}', '${safeMat}', ${ar.widthMm}, ${ar.remRmt}, ${ar.origRmt}, '${ar.date}', '${safeParty}', '${safeBill}')" class="px-2.5 py-1 rounded-lg border text-[10px] font-mono font-bold inline-flex items-center gap-1.5 ${isPart ? 'bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100' : 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100'}" title="Click to print updated barcode sticker for ${ar.rollId}">
-                  <i class="fa-solid fa-barcode"></i>
-                  <span>${ar.rollId}: ${fmtNum(ar.remRmt, 1)}m ${isPart ? '(PARTIAL)' : '(FULL)'}</span>
-                </button>
-              `;
-            }).join('');
-
-            const txRowsHtml = g.txns.map((t) => {
-              const isIn = t.type === 'INWARD';
-              const tKg = isArt ? Number(t.weightKg ?? ((t.sqmt || 0) * 0.09)) : 0;
-              return `
-                <tr class="border-t border-slate-100 text-[11px]">
-                  <td class="py-1.5 px-2.5 font-mono text-slate-600">${t.date}</td>
-                  <td class="py-1.5 px-2.5 font-extrabold ${isIn ? 'text-emerald-700' : 'text-amber-700'}">${t.type}</td>
-                  <td class="py-1.5 px-2.5 font-mono font-bold text-indigo-700">${t.rollBatchId}</td>
-                  <td class="py-1.5 px-2.5 font-mono">${t.numRolls} × ${fmtNum(t.lengthPerRoll, 0)}m</td>
-                  <td class="py-1.5 px-2.5 text-right font-mono font-bold ${isIn ? 'text-emerald-700' : 'text-amber-700'}">${isIn ? '+' : '-'}${fmtNum(t.rmt, 1)} m</td>
-                  <td class="py-1.5 px-2.5 text-right font-mono font-bold">${isIn ? '+' : '-'}${isArt ? `${fmtNum(tKg, 2)} Kgs` : `${fmtNum(t.sqmt, 2)} sq`}</td>
-                  <td class="py-1.5 px-2.5 font-semibold text-slate-800">${t.partyOrJob} <span class="text-slate-400 font-mono">(${t.billOrCode})</span></td>
-                  <td class="py-1.5 px-2.5 text-right">
-                    <button type="button" onclick="printRollBarcodes('${t.id}')" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold"><i class="fa-solid fa-barcode mr-1"></i>Print (${t.numRolls})</button>
-                  </td>
-                </tr>
-              `;
-            }).join('');
-
-            return `
-              <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
-                <div onclick="toggleRmSizeGroup('${g.key}')" class="p-4 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 transition-colors">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-slate-400 text-xs"></i>
-                    <div>
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-sm font-black text-slate-900">${g.material}</span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white font-mono text-[11px] font-extrabold">${g.widthMm} mm</span>
-                        ${partialBadgesHtml}
-                      </div>
-                      <div class="text-[11px] font-semibold text-slate-500 mt-1">${rollsLeftLabel} • In: ${g.inCount} / Out: ${g.outCount}</div>
-                    </div>
-                  </div>
-                  <div class="text-right">
-                    <div class="text-sm font-mono font-black ${balRmt > 0 ? 'text-slate-900' : 'text-rose-600'}">${primaryMetric}</div>
-                    <div class="text-[11px] font-mono text-slate-500">${fmtNum(balRmt, 2)} RMT</div>
-                  </div>
-                </div>
-
-                ${isExpanded ? `
-                  <div class="border-t border-slate-200 bg-slate-50/70 p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-[11px] font-extrabold text-slate-700">Live Individual Roll Balance (Click any roll to print updated barcode sticker):</span>
-                      <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="selectRmMaterialForEntry('${g.material}', 'INWARD', ${g.widthMm})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">+ Add ${g.widthMm}mm Inward</button>
-                        <button type="button" onclick="selectRmMaterialForEntry('${g.material}', 'OUTWARD', ${g.widthMm})" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-extrabold">- Issue ${g.widthMm}mm to Job</button>
-                      </div>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5">
-                      ${activeRollsChips || '<span class="text-[11px] text-slate-400">0 active rolls remaining in this size.</span>'}
-                    </div>
-                    <div class="overflow-x-auto bg-white border border-slate-200 rounded-xl">
-                      <table class="w-full text-left border-collapse">
-                        <thead>
-                          <tr class="bg-slate-100 text-[10px] uppercase text-slate-600 font-extrabold">
-                            <th class="py-1.5 px-2.5">Date</th>
-                            <th class="py-1.5 px-2.5">Type</th>
-                            <th class="py-1.5 px-2.5">Roll ID</th>
-                            <th class="py-1.5 px-2.5">Rolls × Length</th>
-                            <th class="py-1.5 px-2.5 text-right">RMT</th>
-                            <th class="py-1.5 px-2.5 text-right">${isArt ? 'Weight (Kgs)' : 'SQMTR'}</th>
-                            <th class="py-1.5 px-2.5">Supplier / Particular Job</th>
-                            <th class="py-1.5 px-2.5 text-right">Barcode</th>
-                          </tr>
-                        </thead>
-                        <tbody>${txRowsHtml}</tbody>
-                      </table>
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('');
-        }
-      }
-
-      // 3. Render Complete Inward & Outward Movement Table
-      const filteredTxns = rmTransactions.filter((t) => {
-        if (rmActivePillFilter !== 'ALL' && t.material !== rmActivePillFilter) return false;
-        if (typeFilter !== 'ALL' && t.type !== typeFilter) return false;
-        if (searchQ) {
-          const blob = `${t.date} ${t.type} ${t.rollBatchId} ${t.material} ${t.widthMm} ${t.partyOrJob} ${t.billOrCode}`.toLowerCase();
-          if (!blob.includes(searchQ)) return false;
-        }
-        return true;
-      });
-
-      setText('rmAllMovementsCount', String(filteredTxns.length));
-
-      const tbody = el('rmLedgerTableBody');
-      if (tbody) {
-        if (!filteredTxns.length) {
-          tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400 text-xs">No Inward or Outward entries recorded yet.</td></tr>`;
-        } else {
-          tbody.innerHTML = filteredTxns.map((t) => {
-            const isIn = t.type === 'INWARD';
-            const isArt = t.material === '90 GSM Art Paper';
-            const kgVal = isArt ? Number(t.weightKg ?? ((t.sqmt || 0) * 0.09)) : 0;
-            const measureCol = isArt
-              ? `${isIn ? '+' : '-'}${fmtNum(kgVal, 2)} Kgs <span class="text-[10px] text-slate-400">(${fmtNum(t.sqmt, 1)} m²)</span>`
-              : `${isIn ? '+' : '-'}${fmtNum(t.sqmt, 2)} sq`;
-
-            const adminControls = isPrasadAdminUnlocked
-              ? `<button type="button" onclick="openEditRmModal('${t.id}')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px]" title="Prasad Edit"><i class="fa-solid fa-pen"></i></button>
-                 <button type="button" onclick="deleteRmTransaction('${t.id}')" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[10px]" title="Prasad Delete"><i class="fa-solid fa-trash"></i></button>`
-              : `<button type="button" onclick="togglePrasadAdminModal()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-500 text-[10px]" title="Locked: Only Prasad (Owner) can edit"><i class="fa-solid fa-lock"></i></button>`;
-
-            return `
-              <tr class="hover:bg-slate-50 whitespace-nowrap">
-                <td class="py-2 px-3 font-mono text-slate-700 border-r border-slate-100">${t.date}</td>
-                <td class="py-2 px-3 text-center font-extrabold border-r border-slate-100 ${isIn ? 'text-emerald-700' : 'text-amber-700'}">${t.type}</td>
-                <td class="py-2 px-3 font-mono font-bold text-indigo-700 border-r border-slate-100">${t.rollBatchId}</td>
-                <td class="py-2 px-3 font-bold text-slate-900 border-r border-slate-100">${t.material}</td>
-                <td class="py-2 px-3 text-right font-mono text-slate-700 border-r border-slate-100">${t.widthMm}mm × ${fmtNum(t.lengthPerRoll, 0)}m × ${t.numRolls}</td>
-                <td class="py-2 px-3 text-right font-mono font-bold border-r border-slate-100 ${isIn ? 'text-emerald-700' : 'text-amber-700'}">${isIn ? '+' : '-'}${fmtNum(t.rmt, 2)} m</td>
-                <td class="py-2 px-3 text-right font-mono font-bold text-slate-900 border-r border-slate-100">${measureCol}</td>
-                <td class="py-2 px-3 border-r border-slate-100"><span class="font-bold text-slate-900">${t.partyOrJob || ''}</span> <span class="font-mono text-[10px] text-slate-400">(${t.billOrCode || ''})</span></td>
-                <td class="py-2 px-3 text-slate-600 border-r border-slate-100">${t.personBy || ''}</td>
-                <td class="py-2 px-3 text-center space-x-1">
-                  <button type="button" onclick="printRollBarcodes('${t.id}')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px]"><i class="fa-solid fa-barcode mr-1"></i>Print (${t.numRolls})</button>
-                  ${adminControls}
-                </td>
-              </tr>
-            `;
-          }).join('');
-        }
-      }
-    };
-
-    // Prasad Owner-Only Authorization & Stock Correction Controls
-    function getPrasadOwnerPin() {
-      try {
-        return localStorage.getItem(PRASAD_PIN_STORAGE_KEY) || '2026';
-      } catch (e) {
-        return '2026';
-      }
-    }
-
-    function updatePrasadAdminBadge() {
-      const btn = el('btnPrasadAdminLock');
-      if (!btn) return;
-      if (isPrasadAdminUnlocked) {
-        btn.className = 'px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 text-xs font-extrabold flex items-center gap-1.5';
-        btn.innerHTML = `<i class="fa-solid fa-lock-open text-amber-700"></i><span>Prasad Admin Edit: UNLOCKED (Click to Lock)</span>`;
-      } else {
-        btn.className = 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-extrabold flex items-center gap-1.5';
-        btn.innerHTML = `<i class="fa-solid fa-lock text-amber-600"></i><span>Prasad Admin Edit: LOCKED</span>`;
-      }
-    }
-
-    window.togglePrasadAdminModal = function() {
-      if (isPrasadAdminUnlocked) {
-        isPrasadAdminUnlocked = false;
-        updatePrasadAdminBadge();
-        renderRmRegister();
-        showToast('Prasad Admin Edit mode locked');
-        return;
-      }
-      pendingRoleSwitch = null;
-      setText('roleAuthModalTitle', 'Prasad (Owner) Authorization');
-      setText('roleAuthModalDesc', 'Only Prasad (Owner) can unlock stock editing/deletion. Enter Owner PIN.');
-      setText('roleAuthPinLabel', 'Prasad Owner PIN');
-      if (el('prasadChangePinRow')) el('prasadChangePinRow').classList.remove('hidden');
-      if (el('prasadPinInput')) el('prasadPinInput').value = '';
-      if (el('prasadNewPinInput')) el('prasadNewPinInput').value = '';
-      const modal = el('prasadAdminModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        setTimeout(() => { if (el('prasadPinInput')) el('prasadPinInput').focus(); }, 50);
-      }
-    };
-
-    window.closePrasadAdminModal = function() {
-      pendingRoleSwitch = null;
-      const modal = el('prasadAdminModal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    };
-
-    window.verifyPrasadPin = function() {
-      const entered = getStr('prasadPinInput');
-      const targetRole = pendingRoleSwitch;
-
-      if (targetRole === 'SALES') {
-        if (entered !== SALES_ROLE_PIN) {
-          showToast('Invalid Sales Person PIN!');
-          return;
-        }
-        closePrasadAdminModal();
-        applyUserRole('SALES', true);
-        showToast('Sales Person Access Unlocked');
-        return;
-      }
-
-      if (targetRole === 'STOCK') {
-        if (entered !== STORE_ROLE_PIN) {
-          showToast('Invalid Store Person PIN!');
-          return;
-        }
-        closePrasadAdminModal();
-        applyUserRole('STOCK', true);
-        showToast('Store Person Access Unlocked');
-        return;
-      }
-
-      // Otherwise verifying Prasad (Owner) PIN
-      const currentOwnerPin = getPrasadOwnerPin();
-      if (entered !== currentOwnerPin) {
-        showToast('Invalid Owner PIN! Only Prasad can unlock Owner access.');
-        return;
-      }
-      const newPin = getStr('prasadNewPinInput');
-      if (newPin && newPin.length >= 4) {
-        try {
-          localStorage.setItem(PRASAD_PIN_STORAGE_KEY, newPin);
-        } catch (e) {}
-      }
-      isPrasadAdminUnlocked = true;
-      closePrasadAdminModal();
-      if (targetRole === 'OWNER') {
-        applyUserRole('OWNER', true);
-      }
-      updatePrasadAdminBadge();
-      renderRmRegister();
-      renderPlanningTable();
-      showToast('Prasad (Owner) Full Access Unlocked');
-    };
-
-    window.openEditRmModal = function(txnId) {
-      if (!isPrasadAdminUnlocked) {
-        togglePrasadAdminModal();
-        return;
-      }
-      const tx = rmTransactions.find((x) => x.id === txnId);
-      if (!tx) return;
-      if (el('editRmTxnId')) el('editRmTxnId').value = tx.id;
-      if (el('editRmMaterial')) el('editRmMaterial').value = tx.material;
-      if (el('editRmDate')) el('editRmDate').value = tx.date;
-      if (el('editRmWidth')) el('editRmWidth').value = tx.widthMm;
-      if (el('editRmLength')) el('editRmLength').value = tx.lengthPerRoll;
-      if (el('editRmRolls')) el('editRmRolls').value = tx.numRolls;
-      if (el('editRmParty')) el('editRmParty').value = tx.partyOrJob || '';
-      if (el('editRmBill')) el('editRmBill').value = tx.billOrCode || '';
-      const modal = el('editRmEntryModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-    };
-
-    window.closeEditRmModal = function() {
-      const modal = el('editRmEntryModal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    };
-
-    window.saveEditedRmEntry = function() {
-      if (!isPrasadAdminUnlocked) return;
-      const id = getStr('editRmTxnId');
-      const idx = rmTransactions.findIndex((x) => x.id === id);
-      if (idx < 0) return;
-
-      const material = getStr('editRmMaterial', rmTransactions[idx].material);
-      const date = getStr('editRmDate', rmTransactions[idx].date);
-      const widthMm = Math.max(1, getNum('editRmWidth', rmTransactions[idx].widthMm));
-      const lengthPerRoll = Math.max(1, getNum('editRmLength', rmTransactions[idx].lengthPerRoll));
-      const numRolls = Math.max(1, Math.round(getNum('editRmRolls', rmTransactions[idx].numRolls)));
-      const rmt = lengthPerRoll * numRolls;
-      const sqmt = (widthMm * rmt) / 1000;
-      const weightKg = material === '90 GSM Art Paper' ? sqmt * 0.09 : 0;
-
-      rmTransactions[idx] = {
-        ...rmTransactions[idx],
-        material,
-        date,
-        widthMm,
-        lengthPerRoll,
-        numRolls,
-        rmt,
-        sqmt,
-        weightKg,
-        partyOrJob: getStr('editRmParty'),
-        billOrCode: getStr('editRmBill')
-      };
-
-      saveRmToStorage();
-      renderRmRegister();
-      closeEditRmModal();
-      showToast('Stock record updated by Prasad (Owner)');
-    };
-
-    window.deleteRmTransaction = function(txnId) {
-      if (!isPrasadAdminUnlocked) {
-        togglePrasadAdminModal();
-        return;
-      }
-      rmTransactions = rmTransactions.filter((x) => x.id !== txnId);
-      saveRmToStorage();
-      renderRmRegister();
-      showToast('Stock entry deleted by Prasad (Owner)');
-    };
-
-    window.selectRmMaterialForEntry = function(mat, mode = 'INWARD', widthMm = null) {
-      if (mode === 'INWARD' && el('inwardMaterialSelect')) {
-        el('inwardMaterialSelect').value = mat;
-        if (widthMm !== null && el('inwardWidthMm')) {
-          el('inwardWidthMm').value = widthMm;
-        }
-        recalcInwardBatch();
-        el('inwardMaterialSelect').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } else if (mode === 'OUTWARD' && el('outwardMaterialSelect')) {
-        el('outwardMaterialSelect').value = mat;
-        if (widthMm !== null && el('outwardWidthMm')) {
-          el('outwardWidthMm').value = widthMm;
-        }
-        recalcOutwardBatch();
-        el('outwardMaterialSelect').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    };
-
-    window.setRmSubView = function(view) {
-      rmActiveSubView = view === 'ledger' ? 'ledger' : 'grouped';
-      const btnG = el('rmSubTabGrouped');
-      const btnL = el('rmSubTabLedger');
-      const boxG = el('rmGroupedStockList');
-      const boxL = el('rmAllMovementsContainer');
-
-      if (btnG) {
-        btnG.className = rmActiveSubView === 'grouped'
-          ? 'px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-extrabold shadow-2xs transition-all'
-          : 'px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all';
-      }
-      if (btnL) {
-        btnL.className = rmActiveSubView === 'ledger'
-          ? 'px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-extrabold shadow-2xs transition-all'
-          : 'px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all';
-      }
-      if (boxG) boxG.classList.toggle('hidden', rmActiveSubView !== 'grouped');
-      if (boxL) boxL.classList.toggle('hidden', rmActiveSubView !== 'ledger');
-    };
-
-    window.setRmPillFilter = function(mat) {
-      rmActivePillFilter = mat;
-      document.querySelectorAll('.rm-pill-btn').forEach((btn) => {
-        const isActive = btn.getAttribute('data-rm-pill') === mat;
-        btn.className = isActive
-          ? 'rm-pill-btn px-3 py-1 rounded-full bg-indigo-600 text-white font-extrabold text-[11px]'
-          : 'rm-pill-btn px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-bold text-[11px]';
-      });
-      renderRmRegister();
-    };
-
-    window.toggleRmSizeGroup = function(groupKey) {
-      expandedRmSizeKeys[groupKey] = !expandedRmSizeKeys[groupKey];
-      renderRmRegister();
-    };
-
-    window.exportRmStockCsv = function() {
-      if (!rmTransactions.length) {
-        showToast('No stock movements to export');
-        return;
-      }
-      const headers = ['Date', 'Type', 'BatchID', 'Material', 'WidthMm', 'LengthPerRoll', 'Rolls', 'TotalRMT', 'TotalSQMTR', 'WeightKg', 'PartyOrJob', 'BillOrCode', 'By'];
-      const rows = rmTransactions.map((t) => {
-        const isArt = t.material === '90 GSM Art Paper';
-        const kgVal = isArt ? Number(t.weightKg ?? (t.sqmt * 0.09)).toFixed(2) : '';
-        return [
-          t.date, t.type, t.rollBatchId || '', `"${t.material}"`, t.widthMm, t.lengthPerRoll || t.rmt,
-          t.numRolls || 1, t.rmt.toFixed(2), t.sqmt.toFixed(2), kgVal, `"${t.partyOrJob || ''}"`, `"${t.billOrCode || ''}"`, `"${t.personBy || ''}"`
-        ].join(',');
-      });
-      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'prahaar-raw-material-stock.csv';
-      a.click();
-    };
-
-    window.downloadRmCsvTemplate = function() {
-      const sample = [
-        'Date,Type,Material,WidthMm,LengthPerRoll,Rolls,WeightKg,PartyOrJob,BillOrCode,By',
-        `${new Date().toISOString().slice(0, 10)},INWARD,"Chromo Paper - Gloss",185,1500,2,,"Avery Dennison","INV-2026/101","Prasad (Owner)"`,
-        `${new Date().toISOString().slice(0, 10)},INWARD,"90 GSM Art Paper",203,3000,3,164.43,"Supremeway","INV-2026/102","Prasad (Owner)"`,
-        `${new Date().toISOString().slice(0, 10)},OUTWARD,"PP White - Matt",175,750,1,,"Baccirub 500 ML","QTN-2612-0001","Prasad (Owner)"`
-      ].join('\n');
-      const blob = new Blob([sample], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'prahaar-rm-stock-template.csv';
-      a.click();
-      showToast('Downloaded sample CSV template');
-    };
-
-    function parseCsvLine(line) {
-      const result = [];
-      let cur = '';
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          inQuotes = !inQuotes;
-        } else if (ch === ',' && !inQuotes) {
-          result.push(cur.trim());
-          cur = '';
-        } else {
-          cur += ch;
-        }
-      }
-      result.push(cur.trim());
-      return result;
-    }
-
-    function matchApprovedMaterialName(rawMat) {
-      const s = (rawMat || '').toLowerCase().trim();
-      if (!s) return null;
-      const exact = APPROVED_RM_LIST.find((m) => m.toLowerCase() === s);
-      if (exact) return exact;
-      if (s.includes('90') || s.includes('art')) return '90 GSM Art Paper';
-      if (s.includes('clear on clear')) return 'Clear on Clear';
-      if (s.includes('pp clear')) return 'PP Clear';
-      if (s.includes('silver') && s.includes('matt')) return 'PP Silver - Matt';
-      if (s.includes('silver')) return 'PP Silver - Gloss';
-      if (s.includes('white') && s.includes('matt')) return 'PP White - Matt';
-      if (s.includes('white')) return 'PP White - Gloss';
-      if (s.includes('chromo') && s.includes('matt')) return 'Chromo Paper - Matt';
-      if (s.includes('chromo') || s.includes('sap')) return 'Chromo Paper - Gloss';
-      return null;
-    }
-
-    window.handleRmCsvUpload = function(event) {
+    window.importFullJsonBackup = function(event) {
       const file = event.target && event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(e) {
         try {
-          const text = String(e.target.result || '');
-          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-          if (lines.length < 2) {
-            showToast('CSV file is empty or missing data rows');
-            return;
+          const data = JSON.parse(String(e.target.result || '{}'));
+          if (data.companyProfile && typeof data.companyProfile === 'object') {
+            companyProfile = { ...DEFAULT_PROFILE, ...data.companyProfile };
+            try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(companyProfile)); } catch (err) {}
           }
-          const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-          const idxDate = headers.findIndex((h) => h.includes('date'));
-          const idxType = headers.findIndex((h) => h.includes('type'));
-          const idxMat = headers.findIndex((h) => h.includes('material') || h.includes('substrate'));
-          const idxWidth = headers.findIndex((h) => h.includes('width'));
-          const idxLen = headers.findIndex((h) => h.includes('length') || h.includes('rmt'));
-          const idxRolls = headers.findIndex((h) => h.includes('roll'));
-          const idxKg = headers.findIndex((h) => h.includes('kg') || h.includes('weight'));
-          const idxParty = headers.findIndex((h) => h.includes('party') || h.includes('supplier') || h.includes('job'));
-          const idxBill = headers.findIndex((h) => h.includes('bill') || h.includes('challan') || h.includes('code') || h.includes('ref'));
-          const idxBy = headers.findIndex((h) => h === 'by' || h.includes('received') || h.includes('issued'));
-
-          let imported = 0;
-          const todayIso = new Date().toISOString().slice(0, 10);
-
-          for (let r = 1; r < lines.length; r++) {
-            const cols = parseCsvLine(lines[r]);
-            const rawMat = idxMat >= 0 ? cols[idxMat] : cols[2];
-            const mat = matchApprovedMaterialName(rawMat);
-            if (!mat) continue;
-
-            const rawType = (idxType >= 0 ? cols[idxType] : cols[1] || 'INWARD').toUpperCase();
-            const type = rawType.includes('OUT') ? 'OUTWARD' : 'INWARD';
-            const date = (idxDate >= 0 ? cols[idxDate] : cols[0]) || todayIso;
-            const widthMm = Math.max(1, parseFloat(idxWidth >= 0 ? cols[idxWidth] : cols[3]) || 175);
-            const lengthPerRoll = Math.max(1, parseFloat(idxLen >= 0 ? cols[idxLen] : cols[4]) || 1000);
-            const numRolls = Math.max(1, Math.round(parseFloat(idxRolls >= 0 ? cols[idxRolls] : cols[5]) || 1));
-            const totalRmt = lengthPerRoll * numRolls;
-            const totalSqmt = (widthMm * totalRmt) / 1000;
-
-            const isArt = mat === '90 GSM Art Paper';
-            const parsedKg = idxKg >= 0 ? parseFloat(cols[idxKg]) : NaN;
-            const weightKg = isArt ? (Number.isFinite(parsedKg) && parsedKg > 0 ? parsedKg : totalSqmt * 0.09) : 0;
-
-            const partyOrJob = (idxParty >= 0 ? cols[idxParty] : cols[7]) || (type === 'INWARD' ? 'CSV Import' : 'CSV Job Issue');
-            const billOrCode = (idxBill >= 0 ? cols[idxBill] : cols[8]) || 'CSV-BATCH';
-            const personBy = (idxBy >= 0 ? cols[idxBy] : cols[9]) || 'Prasad (Owner)';
-
-            rmTransactions.unshift({
-              id: 'RM-' + Date.now() + '-' + r,
-              type,
-              rollBatchId: generateNextRollBatchId(type, numRolls),
-              material: mat,
-              date,
-              widthMm,
-              lengthPerRoll,
-              numRolls,
-              rmt: totalRmt,
-              sqmt: totalSqmt,
-              weightKg,
-              partyOrJob,
-              billOrCode,
-              personBy
-            });
-            imported++;
+          if (Array.isArray(data.costLedger)) {
+            costLedger = data.costLedger;
+            saveLedgerToStorage();
+            renderLedgerTable();
           }
-
-          if (imported > 0) {
+          if (Array.isArray(data.planningQueue)) {
+            planningQueue = data.planningQueue;
+            savePlanningToStorage();
+            renderPlanningTable();
+          }
+          if (Array.isArray(data.rmTransactions)) {
+            rmTransactions = data.rmTransactions;
             saveRmToStorage();
             renderRmRegister();
-            showToast(`Successfully imported ${imported} stock entries from CSV!`);
-          } else {
-            showToast('No matching approved materials found in CSV');
           }
+          closeCloudSyncModal();
+          showToast(`Imported successfully! Quotes: ${costLedger.length} | Production: ${planningQueue.length} | Stock: ${rmTransactions.length}`);
         } catch (err) {
           console.error(err);
-          showToast('Error reading CSV file');
+          showToast('Invalid backup file — please select a valid prahaar-live-backup.json');
         } finally {
           event.target.value = '';
         }
@@ -4465,6 +3276,30 @@ function doPost(e) {
       savePlanningToStorage();
       renderPlanningTable();
     };
+
+    function loadRmFromStorage() {
+      try {
+        const raw = localStorage.getItem(RM_STOCK_STORAGE_KEY);
+        rmTransactions = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(rmTransactions)) rmTransactions = [];
+      } catch (e) {
+        rmTransactions = [];
+      }
+      const todayIso = new Date().toISOString().slice(0, 10);
+      if (el('inwardDate') && !el('inwardDate').value) el('inwardDate').value = todayIso;
+      if (el('outwardDate') && !el('outwardDate').value) el('outwardDate').value = todayIso;
+      setText('rmStockBadgeCount', String(rmTransactions.length));
+      if (typeof recalcInwardBatch === 'function') recalcInwardBatch();
+      if (typeof recalcOutwardBatch === 'function') recalcOutwardBatch();
+      if (typeof renderRmRegister === 'function') renderRmRegister();
+    }
+
+    function saveRmToStorage() {
+      try {
+        localStorage.setItem(RM_STOCK_STORAGE_KEY, JSON.stringify(rmTransactions));
+      } catch (e) {}
+      setText('rmStockBadgeCount', String(rmTransactions.length));
+    }
 
     window.deletePlanItem = function(planId) {
       if (currentUserRole !== 'OWNER') {
@@ -5018,8 +3853,7 @@ function doPost(e) {
         window.addEventListener('hashchange', () => {
           switchWorkspaceTab(getTabFromHash(), false);
         });
-        pullCloudState(false, false);
-        setInterval(() => pullCloudState(false, false), 12000);
+        updateSyncUiIndicator('ok', 'Backup & Sync');
       } catch (err) {
         console.error('Initialization error:', err);
       }
