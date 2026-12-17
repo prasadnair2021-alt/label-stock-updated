@@ -1351,40 +1351,14 @@
             <div class="text-[10px] font-bold uppercase text-slate-500">Live Sync Status</div>
             <div id="cloudSyncStatusText" class="text-xs font-extrabold text-emerald-700 mt-0.5">Connected to Google Sheets Live DB</div>
           </div>
-          <button type="button" onclick="syncNowFromCloud(true)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold flex items-center gap-1.5">
-            <i class="fa-solid fa-arrows-rotate"></i>
-            <span>Sync Now</span>
-          </button>
-        </div>
-
-        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[10px] font-extrabold uppercase text-indigo-700">Install as Mobile / Desktop App</div>
-            <div class="text-[11px] text-indigo-900 mt-0.5">Full-screen app icon for Android, iPhone &amp; PC</div>
-          </div>
-          <button type="button" onclick="triggerPwaInstall()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold flex items-center gap-1.5 shrink-0">
-            <i class="fa-solid fa-download"></i>
-            <span>Install App</span>
-          </button>
-        </div>
-
-        <div class="space-y-2">
-          <button type="button" onclick="forcePushLocalToCloud()" class="w-full py-2.5 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-left transition-colors shadow-xs">
-            <div class="font-extrabold text-xs"><i class="fa-solid fa-upload mr-1.5"></i>1. Push This PC → Cloud (One-Time Master Upload)</div>
-            <div class="text-[10px] text-indigo-100 mt-0.5">Overwrite Google Sheet with this PC's exact Cost Sheet, Production Plan &amp; Stock.</div>
-          </button>
-
-          <button type="button" onclick="forcePullCloudToLocal()" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-left transition-colors shadow-xs">
-            <div class="font-extrabold text-xs"><i class="fa-solid fa-download mr-1.5"></i>2. Pull Cloud → This PC (Refresh QC / Store Laptop)</div>
-            <div class="text-[10px] text-emerald-100 mt-0.5">Load latest shared data from Google Sheet onto this computer immediately.</div>
-          </button>
-        </div>
-
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Google Apps Script Deployment ID / Web App URL:</label>
-          <div class="flex gap-1.5">
-            <input type="text" id="cloudSyncUrlInput" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 font-mono text-[11px]" />
-            <button type="button" onclick="saveCloudSyncUrl()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold text-[11px]">Save</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openCloudTestUrl()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold" title="Open Apps Script URL directly to test">
+              Test Link
+            </button>
+            <button type="button" onclick="syncNowFromCloud(true)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold flex items-center gap-1.5">
+              <i class="fa-solid fa-arrows-rotate"></i>
+              <span>Sync Now</span>
+            </button>
           </div>
         </div>
 
@@ -3266,8 +3240,17 @@ function doPost(e) {
       if (!url) return;
       if (notify) updateSyncUiIndicator('syncing', 'Live Sync • Pulling...');
       try {
-        const res = await fetch(`${url}?t=${Date.now()}`, { method: 'GET' });
-        const json = await res.json();
+        const res = await fetch(`${url}?t=${Date.now()}`, {
+          method: 'GET',
+          redirect: 'follow',
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        if (text.trim().startsWith('<')) {
+          throw new Error('Google returned a login page — set Who has access to Anyone');
+        }
+        const json = JSON.parse(text);
         if (json && json.ok && json.data) {
           const remoteTs = Number(json.data.updatedAt || 0);
           let localTs = 0;
@@ -3282,28 +3265,24 @@ function doPost(e) {
           const hhmm = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           updateSyncUiIndicator('ok', `Live Sync • ${hhmm}`);
           if (notify) showToast('Synced latest shared data from Google Sheets!');
+        } else {
+          throw new Error('Unexpected response format');
         }
       } catch (err) {
         console.warn('Cloud pull warning:', err);
         updateSyncUiIndicator('error', 'Live Sync • Offline');
-        if (notify) showToast('Sync failed — verify Apps Script Web App access is set to Anyone');
+        if (notify) {
+          const msg = (err && err.message && err.message.includes('login page'))
+            ? 'Apps Script is asking for login — set "Who has access" to Anyone and re-deploy!'
+            : 'Sync failed — click "Test Link" in Live Sync to verify your Apps Script URL';
+          showToast(msg);
+        }
       }
     }
 
-    window.openCloudSyncModal = function() {
-      if (el('cloudSyncUrlInput')) {
-        let cur = DEFAULT_DEPLOYMENT_ID;
-        try {
-          const saved = localStorage.getItem(CLOUD_SYNC_URL_KEY);
-          if (saved && saved.trim()) cur = saved.trim();
-        } catch (e) {}
-        el('cloudSyncUrlInput').value = cur;
-      }
-      const modal = el('cloudSyncModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
+    window.openCloudTestUrl = function() {
+      const url = resolveCloudSyncUrl();
+      window.open(url, '_blank', 'noopener,noreferrer');
     };
 
     window.closeCloudSyncModal = function() {
