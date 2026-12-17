@@ -14,6 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -138,8 +139,8 @@
             <span class="hidden sm:inline">Install App</span>
           </button>
           <button type="button" id="hdrBtnLiveSync" onclick="openCloudSyncModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-2xs">
-            <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-200"></span>
-            <span id="liveSyncBtnLabel">Backup &amp; Sync</span>
+            <span id="liveSyncDot" class="w-2 h-2 rounded-full bg-emerald-200 animate-pulse"></span>
+            <span id="liveSyncBtnLabel">Live Sync</span>
           </button>
           <button type="button" id="hdrBtnCompany" onclick="openCompanyModal()" class="hidden md:flex px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold items-center gap-1.5">
             <i class="fa-solid fa-building"></i>
@@ -1330,47 +1331,47 @@
               <div class="text-[10px] text-slate-500 mt-6">Authorised Signatory</div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MULTI-DEVICE BACKUP, SHARE & SYNC MODAL (NO GOOGLE APPS SCRIPT) -->
+  <!-- MULTI-DEVICE LIVE SYNC, BACKUP & SHARE MODAL (NO GOOGLE APPS SCRIPT) -->
   <div id="cloudSyncModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden my-auto">
       <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-arrows-rotate text-base"></i>
-          <span class="text-sm font-extrabold">Backup, Transfer &amp; Sync (No Google Script)</span>
+          <span class="text-sm font-extrabold">Live Multi-PC Sync &amp; Backup (No Google Script)</span>
         </div>
         <button type="button" onclick="closeCloudSyncModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-5 space-y-3.5 text-xs text-slate-700">
         <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
           <div>
-            <div class="text-[10px] font-bold uppercase text-emerald-700">Database Mode</div>
-            <div id="cloudSyncStatusText" class="text-xs font-extrabold text-emerald-950 mt-0.5">Instant Local Storage (No Offline Errors)</div>
+            <div class="text-[10px] font-bold uppercase text-emerald-700">Real-Time Cloud Room Status</div>
+            <div id="cloudSyncStatusText" class="text-xs font-extrabold text-emerald-950 mt-0.5">Live Multi-PC Sync Active</div>
           </div>
-          <span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">READY</span>
+          <button type="button" onclick="pushLiveRoomState(true)" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">Push Now</button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+          <div class="font-extrabold text-indigo-950">Live Sync Room ID (Keep Same on All PCs &amp; Phones):</div>
+          <div class="flex gap-2">
+            <input type="text" id="liveRoomIdInput" value="prahaar-packaging-vapi-2026" class="flex-1 px-3 py-2 rounded-lg border border-indigo-300 bg-white font-mono text-xs font-bold text-slate-900" />
+            <button type="button" onclick="saveLiveRoomId()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">Connect</button>
+          </div>
+          <p class="text-[10.5px] text-indigo-800">Every save on your PC, Sales PC, Store PC, QC laptop, or Mobile Phone automatically updates all other devices in this room within 1–2 seconds.</p>
         </div>
 
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="font-extrabold text-slate-900">1. Send This PC's Exact Data to QC / Store / Sales Laptop:</div>
-          <p class="text-[11px] text-slate-600">Downloads a tiny <code>prahaar-live-backup.json</code> file containing all your Quotes, Production Jobs, and Raw Material Stock. Send it on WhatsApp or Email to your QC laptop.</p>
-          <button type="button" onclick="exportFullJsonBackup()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs">
-            <i class="fa-solid fa-file-export"></i>
-            <span>Export Full Backup File (.json)</span>
-          </button>
-        </div>
-
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="font-extrabold text-slate-900">2. Load Backup File onto QC / Store / Sales Laptop:</div>
-          <p class="text-[11px] text-slate-600">On the other laptop, click below and select the <code>prahaar-live-backup.json</code> file — it immediately updates all Cost Sheet, Production Planning &amp; Stock numbers.</p>
-          <input type="file" id="jsonBackupFileInput" accept=".json" onchange="importFullJsonBackup(event)" class="hidden" />
-          <button type="button" onclick="document.getElementById('jsonBackupFileInput').click()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs">
-            <i class="fa-solid fa-file-import"></i>
-            <span>Import Backup File (.json)</span>
-          </button>
+          <div class="font-extrabold text-slate-900">Manual Backup Transfer (Optional):</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportFullJsonBackup()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-file-export text-emerald-400"></i>
+              <span>Export .json</span>
+            </button>
+            <input type="file" id="jsonBackupFileInput" accept=".json" onchange="importFullJsonBackup(event)" class="hidden" />
+            <button type="button" onclick="document.getElementById('jsonBackupFileInput').click()" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-file-import"></i>
+              <span>Import .json</span>
+            </button>
+          </div>
         </div>
 
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
@@ -1844,6 +1845,12 @@
     const SALES_ROLE_PIN = '2027';
     const STORE_ROLE_PIN = '2026';
     const ACTIVE_ROLE_STORAGE_KEY = 'prahaar_active_user_role_v1';
+    const LIVE_ROOM_ID_KEY = 'prahaar_live_sync_room_id_v1';
+    const DEFAULT_LIVE_ROOM_ID = 'prahaar-packaging-vapi-2026';
+    let gunInstance = null;
+    let gunRoomNode = null;
+    let isApplyingRemoteSync = false;
+    let lastLocalSyncTs = 0;
     const APPROVED_RM_LIST = [
       'Chromo Paper - Matt',
       'Chromo Paper - Gloss',
@@ -2994,6 +3001,23 @@
     function saveLedgerToStorage() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(costLedger)); } catch (e) {}
       setText('ledgerBadgeCount', String(costLedger.length));
+      if (!isApplyingRemoteSync) pushLiveRoomState(false);
+    }
+
+    function loadPlanningFromStorage() {
+      try {
+        const raw = localStorage.getItem(PLANNING_STORAGE_KEY);
+        planningQueue = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(planningQueue)) planningQueue = [];
+      } catch (e) { planningQueue = []; }
+      setText('planningBadgeCount', String(planningQueue.length));
+      renderPlanningTable();
+    }
+
+    function savePlanningToStorage() {
+      try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
+      setText('planningBadgeCount', String(planningQueue.length));
+      if (!isApplyingRemoteSync) pushLiveRoomState(false);
     }
 
     function loadPlanningFromStorage() {
@@ -3152,23 +3176,16 @@
       a.click();
     };
 
-    // Company Profile & Modals
-    function applyCompanyProfileToUI() {}
-
     function loadCompanyProfile() {
       try {
         const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed.companyName === 'PRAHAAR PACKAGING LLP') {
-            parsed.companyName = 'PRAHAR PACKAGING LLP';
-          }
           companyProfile = { ...DEFAULT_PROFILE, ...parsed };
         }
       } catch (e) {
         companyProfile = { ...DEFAULT_PROFILE };
       }
-      applyCompanyProfileToUI();
     }
 
     window.openCompanyModal = function() {
@@ -3209,31 +3226,119 @@
       try {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(companyProfile));
       } catch (e) {}
-      applyCompanyProfileToUI();
       closeCompanyModal();
       showToast('Company & Bank profile saved');
     };
 
-    function resolveCloudSyncUrl() {
-      let raw = DEFAULT_DEPLOYMENT_ID;
+    function getLiveRoomId() {
       try {
-        const saved = localStorage.getItem(CLOUD_SYNC_URL_KEY);
-        if (saved && saved.trim()) raw = saved.trim();
+        const saved = localStorage.getItem(LIVE_ROOM_ID_KEY);
+        if (saved && saved.trim()) return saved.trim();
       } catch (e) {}
-      if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-      return `https://script.google.com/macros/s/${raw}/exec`;
+      return DEFAULT_LIVE_ROOM_ID;
     }
 
     function updateSyncUiIndicator(state, label) {
-      setText('liveSyncBtnLabel', label || 'Backup & Sync');
+      const now = new Date();
+      const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      setText('liveSyncBtnLabel', label || `Live • ${hhmm}`);
       const dot = el('liveSyncDot');
-      if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-200';
+      if (dot) {
+        dot.className = state === 'syncing'
+          ? 'w-2 h-2 rounded-full bg-amber-300 animate-ping'
+          : 'w-2 h-2 rounded-full bg-emerald-200';
+      }
       if (el('cloudSyncStatusText')) {
-        setText('cloudSyncStatusText', 'Instant Local Storage (No Google Script Needed)');
+        setText('cloudSyncStatusText', `Connected • Room: ${getLiveRoomId()} (Updated ${hhmm})`);
       }
     }
 
+    function initLiveMultiPcSync() {
+      if (typeof Gun === 'undefined') {
+        updateSyncUiIndicator('ok', 'Backup & Sync');
+        return;
+      }
+      const roomId = getLiveRoomId();
+      if (el('liveRoomIdInput')) el('liveRoomIdInput').value = roomId;
+
+      try {
+        gunInstance = Gun([
+          'https://gun-manhattan.herokuapp.com/gun',
+          'https://peer.wallie.io/gun',
+          'https://relay.peer.ooo/gun'
+        ]);
+        gunRoomNode = gunInstance.get('prahaar_erp_v1').get(roomId);
+        updateSyncUiIndicator('ok', `Live • Ready`);
+
+        gunRoomNode.on((data) => {
+          if (!data || !data.payload || !data.updatedAt) return;
+          if (data.updatedAt <= lastLocalSyncTs) return;
+          try {
+            const parsed = JSON.parse(data.payload);
+            isApplyingRemoteSync = true;
+            lastLocalSyncTs = data.updatedAt;
+            if (Array.isArray(parsed.costLedger)) {
+              costLedger = parsed.costLedger;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(costLedger)); } catch (e) {}
+              setText('ledgerBadgeCount', String(costLedger.length));
+              renderLedgerTable();
+            }
+            if (Array.isArray(parsed.planningQueue)) {
+              planningQueue = parsed.planningQueue;
+              try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
+              setText('planningBadgeCount', String(planningQueue.length));
+              renderPlanningTable();
+            }
+            if (Array.isArray(parsed.rmTransactions)) {
+              rmTransactions = parsed.rmTransactions;
+              try { localStorage.setItem(RM_STOCK_STORAGE_KEY, JSON.stringify(rmTransactions)); } catch (e) {}
+              setText('rmStockBadgeCount', String(rmTransactions.length));
+              renderRmRegister();
+            }
+            updateSyncUiIndicator('ok');
+          } catch (err) {
+            console.error('Live sync parse error:', err);
+          } finally {
+            isApplyingRemoteSync = false;
+          }
+        });
+      } catch (e) {
+        console.error('Gun init error:', e);
+      }
+    }
+
+    window.pushLiveRoomState = function(showAlert = false) {
+      if (!gunRoomNode) {
+        if (showAlert) showToast('Live relay initializing — please wait a second');
+        return;
+      }
+      try {
+        const ts = Date.now();
+        lastLocalSyncTs = ts;
+        const payload = JSON.stringify({
+          costLedger,
+          planningQueue,
+          rmTransactions
+        });
+        updateSyncUiIndicator('syncing', 'Syncing...');
+        gunRoomNode.put({ updatedAt: ts, payload });
+        setTimeout(() => updateSyncUiIndicator('ok'), 600);
+        if (showAlert) showToast(`Synced to all PCs in room "${getLiveRoomId()}"!`);
+      } catch (e) {
+        console.error('Live sync push error:', e);
+        if (showAlert) showToast('Sync push failed — check internet connection');
+      }
+    };
+
+    window.saveLiveRoomId = function() {
+      const val = getStr('liveRoomIdInput', DEFAULT_LIVE_ROOM_ID).replace(/[^a-zA-Z0-9_-]/g, '-');
+      try { localStorage.setItem(LIVE_ROOM_ID_KEY, val); } catch (e) {}
+      initLiveMultiPcSync();
+      showToast(`Connected to Live Sync Room: ${val}`);
+    };
+
     window.openCloudSyncModal = function() {
+      if (el('liveRoomIdInput')) el('liveRoomIdInput').value = getLiveRoomId();
       const modal = el('cloudSyncModal');
       if (modal) {
         modal.classList.remove('hidden');
@@ -3406,6 +3511,7 @@
         localStorage.setItem(RM_STOCK_STORAGE_KEY, JSON.stringify(rmTransactions));
       } catch (e) {}
       setText('rmStockBadgeCount', String(rmTransactions.length));
+      if (!isApplyingRemoteSync) pushLiveRoomState(false);
     }
 
     function generateNextRollBatchId(type, numRolls = 1) {
@@ -4606,7 +4712,7 @@
         window.addEventListener('hashchange', () => {
           switchWorkspaceTab(getTabFromHash(), false);
         });
-        updateSyncUiIndicator('ok', 'Backup & Sync');
+        initLiveMultiPcSync();
       } catch (err) {
         console.error('Initialization error:', err);
       }
