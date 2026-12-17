@@ -1331,6 +1331,11 @@
               <div class="text-[10px] text-slate-500 mt-6">Authorised Signatory</div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MULTI-DEVICE LIVE SYNC, BACKUP & SHARE MODAL (NO GOOGLE APPS SCRIPT) -->
   <div id="cloudSyncModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden my-auto">
@@ -3030,21 +3035,6 @@
       try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
       setText('planningBadgeCount', String(planningQueue.length));
       if (!isApplyingRemoteSync) pushLiveRoomState(false);
-    }
-
-    function loadPlanningFromStorage() {
-      try {
-        const raw = localStorage.getItem(PLANNING_STORAGE_KEY);
-        planningQueue = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(planningQueue)) planningQueue = [];
-      } catch (e) { planningQueue = []; }
-      setText('planningBadgeCount', String(planningQueue.length));
-      renderPlanningTable();
-    }
-
-    function savePlanningToStorage() {
-      try { localStorage.setItem(PLANNING_STORAGE_KEY, JSON.stringify(planningQueue)); } catch (e) {}
-      setText('planningBadgeCount', String(planningQueue.length));
     }
 
     window.saveCurrentJobToLedger = function(alsoApproveToPlan = false) {
