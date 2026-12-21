@@ -1790,9 +1790,23 @@
       if (el('outwardJobName')) el('outwardJobName').value = j.jobName;
       if (el('outwardJobCodeParty')) el('outwardJobCodeParty').value = `${code} • ${j.customerName}`;
       if (el('outwardMaterialSelect') && rawMaterials.some((m) => m.name === j.substrateName)) el('outwardMaterialSelect').value = j.substrateName;
-      if (el('outwardWidthMm')) el('outwardWidthMm').value = Number(j.webWidthMm).toFixed(1);
-      if (el('outwardLengthRmt')) el('outwardLengthRmt').value = Math.ceil(j.grossRmt);
-      if (el('outwardNumRolls')) el('outwardNumRolls').value = 1;
+      const wMm = Number(j.webWidthMm);
+      if (el('outwardWidthMm')) el('outwardWidthMm').value = wMm.toFixed(1);
+      // Match existing inward roll length for this material & width to auto-calculate number of rolls
+      const matchingInward = rmTransactions.find((t) =>
+        t.type === 'INWARD' &&
+        t.material === j.substrateName &&
+        Number(t.widthMm).toFixed(1) === wMm.toFixed(1) &&
+        Number(t.lengthPerRoll) > 0
+      );
+      if (matchingInward) {
+        const rollLen = Number(matchingInward.lengthPerRoll);
+        if (el('outwardLengthRmt')) el('outwardLengthRmt').value = rollLen;
+        if (el('outwardNumRolls')) el('outwardNumRolls').value = Math.max(1, Math.ceil(Number(j.grossRmt) / rollLen));
+      } else {
+        if (el('outwardLengthRmt')) el('outwardLengthRmt').value = Math.ceil(j.grossRmt);
+        if (el('outwardNumRolls')) el('outwardNumRolls').value = 1;
+      }
       recalcOutwardBatch();
     }
 
@@ -1861,6 +1875,12 @@
       if (el('rmSubTabLedger')) el('rmSubTabLedger').className = v === 'ledger' ? 'px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-extrabold' : 'px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold';
       if (el('rmGroupedStockList')) el('rmGroupedStockList').classList.toggle('hidden', v !== 'grouped');
       if (el('rmAllMovementsContainer')) el('rmAllMovementsContainer').classList.toggle('hidden', v !== 'ledger');
+      renderRmRegister();
+    }
+
+    function setRmPillFilter(mat) {
+      rmActivePill = mat;
+      syncRawMaterialsUI();
       renderRmRegister();
     }
 
