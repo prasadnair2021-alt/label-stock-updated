@@ -2939,7 +2939,7 @@
       syncRawMaterialsUI();
       applyDefaultCostingSettings();
       updateAllBadges();
-      recalculateAll();
+      if (!el('builderWorkspace').classList.contains('hidden')) recalculateAll();
       if (!el('rmStockWorkspace').classList.contains('hidden')) renderRmRegister();
       if (!el('planningWorkspace').classList.contains('hidden')) renderPlanningTable();
       if (!el('dispatchWorkspace').classList.contains('hidden')) renderDispatchTable();
@@ -3007,7 +3007,7 @@
       if (isRemoteApplying || key === 'prahar_erp_session_v3') return;
       if (cloudDocRef) {
         clearTimeout(pushTimer);
-        pushTimer = setTimeout(pushToCloud, 350);
+        pushTimer = setTimeout(pushToCloud, 1000);
       }
     };
 
