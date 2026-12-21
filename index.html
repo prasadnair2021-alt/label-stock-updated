@@ -681,27 +681,31 @@
 
       <!-- ==================== WORKSPACE 3: PRODUCTION PLANNING ==================== -->
       <section id="planningWorkspace" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs"><div class="text-[11px] font-bold text-slate-500 uppercase">Active Jobs in Queue</div><div id="planKpiJobs" class="text-2xl font-mono font-black mt-1">0</div></div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs"><div class="text-[11px] font-bold text-slate-500 uppercase">Total Scheduled RMT</div><div id="planKpiRmt" class="text-2xl font-mono font-black text-indigo-700 mt-1">0 m</div></div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs"><div class="text-[11px] font-bold text-slate-500 uppercase">Total Face Stock SQMT</div><div id="planKpiSqm" class="text-2xl font-mono font-black text-emerald-700 mt-1">0 m²</div></div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs"><div class="text-[11px] font-bold text-slate-500 uppercase">Ready / Dispatched</div><div id="planKpiDone" class="text-2xl font-mono font-black text-amber-600 mt-1">0</div></div>
+          <div id="planOwnerSalesCard" class="hidden bg-slate-900 text-white rounded-2xl border border-slate-800 p-4 shadow-xs">
+            <div class="text-[10px] font-extrabold text-amber-400 uppercase flex items-center justify-between"><span>Sales in Hand</span><span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[8px]">OWNER</span></div>
+            <div id="planKpiSalesExclGst" class="text-xl font-mono font-black text-emerald-400 mt-1">₹0.00</div>
+            <div class="text-[9.5px] text-slate-400 mt-0.5">Total Excl. GST</div>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div><h2 class="text-base font-extrabold text-slate-900">Production Planning &amp; Press Schedule</h2><p class="text-xs text-slate-500">Click any Job Card button to view &amp; print the official single-page A4 Job Card</p></div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="fixDuplicateJobCodes()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold"><i class="fa-solid fa-hashtag mr-1"></i>Fix Codes</button>
-              <input type="file" id="planCsvFileInput" accept=".csv" onchange="handlePlanningCsvUpload(event)" class="hidden" />
-              <button type="button" onclick="document.getElementById('planCsvFileInput').click()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-upload mr-1"></i>Upload CSV</button>
-              <button type="button" onclick="downloadPlanningCsvTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold"><i class="fa-solid fa-file-lines mr-1"></i>Template</button>
+            <div class="flex flex-wrap items-center gap-2">
               <select id="planStageFilter" onchange="renderPlanningTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
                 <option value="ALL">All Stages</option><option value="Pre-Press / Plate Making">Pre-Press / Plate Making</option><option value="Material Slitting">Material Slitting</option>
                 <option value="On Flexo Press">On Flexo Press</option><option value="Slitting & Rewinding">Slitting &amp; Rewinding</option><option value="QC & Packing">QC &amp; Packing</option><option value="Ready for Dispatch">Ready for Dispatch</option>
               </select>
+              <button type="button" onclick="fixDuplicateJobCodes()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold"><i class="fa-solid fa-wrench mr-1"></i>Fix Codes</button>
+              <input type="file" id="planCsvFileInput" accept=".csv" onchange="handlePlanningCsvUpload(event)" class="hidden" />
+              <button type="button" onclick="document.getElementById('planCsvFileInput').click()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-upload mr-1"></i>Upload CSV</button>
+              <button type="button" onclick="downloadPlanningCsvTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200"><i class="fa-solid fa-file-lines mr-1"></i>Template</button>
               <button type="button" onclick="printPlanningScheduleA4()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold"><i class="fa-solid fa-print text-indigo-400 mr-1"></i>Print Schedule</button>
-              <button type="button" onclick="exportPlanningCsv()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200"><i class="fa-solid fa-file-csv text-emerald-600 mr-1"></i>CSV</button>
             </div>
           </div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -711,6 +715,7 @@
                   <th class="py-3 px-3 text-center">Job Card</th><th class="py-3 px-3">Job Code</th><th class="py-3 px-3">Party Name</th><th class="py-3 px-3">Job Name</th>
                   <th class="py-3 px-3 text-center">Cylinder</th><th class="py-3 px-3 text-center">Total Ups</th><th class="py-3 px-3 text-center">Winding</th>
                   <th class="py-3 px-3 text-right">Paper Width</th><th class="py-3 px-3 text-right">RMT</th><th class="py-3 px-3 text-right">SQMT</th>
+                  <th id="planOwnerRateHeader" class="hidden py-3 px-3 text-right bg-amber-900/40 text-amber-300">Rate / Label (₹)</th>
                   <th class="py-3 px-3 text-center">Target Dispatch</th><th class="py-3 px-3">Production Stage</th>
                 </tr>
               </thead>
@@ -2654,18 +2659,40 @@
 
     // ==================== 3. PRODUCTION PLANNING ====================
     function renderPlanningTable() {
+      const isOwner = activeRole === 'OWNER';
+      if (el('planOwnerSalesCard')) el('planOwnerSalesCard').classList.toggle('hidden', !isOwner);
+      if (el('planOwnerRateHeader')) el('planOwnerRateHeader').classList.toggle('hidden', !isOwner);
+
       const stageF = getStr('planStageFilter', 'ALL');
       const list = planningQueue.filter((p) => stageF === 'ALL' || p.stage === stageF);
-      let totR = 0, totS = 0;
-      planningQueue.forEach((p) => { totR += p.grossRmt || 0; totS += p.grossSqm || 0; });
+      let totR = 0, totS = 0, totSalesExclGst = 0;
+      planningQueue.forEach((p) => {
+        totR += p.grossRmt || 0;
+        totS += p.grossSqm || 0;
+        const rate = Number(p.unitRate) || 0;
+        const qty = Number(p.orderQty) || 0;
+        totSalesExclGst += rate > 0 ? rate * qty : (Number(p.quoteSubtotal) || 0);
+      });
       setText('planKpiJobs', String(planningQueue.length));
       setText('planKpiRmt', `${fmtNum(totR, 1)} m`);
       setText('planKpiSqm', `${fmtNum(totS, 1)} m²`);
       setText('planKpiDone', String(dispatchQueue.length));
+      if (isOwner) setText('planKpiSalesExclGst', fmtInr(totSalesExclGst, 2));
+
       const stages = ['Pre-Press / Plate Making', 'Material Slitting', 'On Flexo Press', 'Slitting & Rewinding', 'QC & Packing', 'Ready for Dispatch'];
       const tbody = el('planningTableBody');
       if (!tbody) return;
-      tbody.innerHTML = list.length ? list.map((p) => `<tr class="hover:bg-slate-50 whitespace-nowrap">
+      const colCount = isOwner ? 13 : 12;
+      tbody.innerHTML = list.length ? list.map((p) => {
+        const rateVal = Number(p.unitRate) || 0;
+        const lineSales = rateVal > 0 ? rateVal * (Number(p.orderQty) || 0) : (Number(p.quoteSubtotal) || 0);
+        const ownerRateCell = isOwner
+          ? `<td class="py-2.5 px-3 text-right bg-amber-50/50">
+              <input type="number" step="0.01" min="0" value="${rateVal > 0 ? rateVal.toFixed(4) : ''}" placeholder="0.0000" onchange="updatePlanUnitRate('${p.planId}', this.value)" class="w-24 px-2 py-1 rounded-lg border border-amber-300 bg-white font-mono text-right text-[11px] font-black text-emerald-800" />
+              <div class="text-[9.5px] font-mono text-slate-500 mt-0.5">${fmtInr(lineSales, 0)}</div>
+            </td>`
+          : '';
+        return `<tr class="hover:bg-slate-50 whitespace-nowrap">
         <td class="py-2.5 px-3 text-center">
           <div class="inline-flex items-center gap-1.5">
             <button type="button" onclick="openJobCardModal('${p.planId}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] inline-flex items-center gap-1"><i class="fa-solid fa-clipboard-list text-amber-400"></i><span>Job Card</span></button>
@@ -2688,9 +2715,26 @@
         <td class="py-2.5 px-3 text-right bg-amber-50/50 font-mono font-black text-amber-950">${Number(p.webWidthMm).toFixed(1)} mm<div class="text-[10px] font-sans font-normal">${p.substrateName}</div></td>
         <td class="py-2.5 px-3 text-right bg-indigo-50/40 font-mono font-black text-indigo-900">${fmtNum(p.grossRmt, 1)} m</td>
         <td class="py-2.5 px-3 text-right bg-emerald-50/40 font-mono font-black text-emerald-900">${fmtNum(p.grossSqm, 2)} m²</td>
+        ${ownerRateCell}
         <td class="py-2.5 px-3 text-center"><input type="date" value="${p.dispatchDate || ''}" onchange="updatePlanField('${p.planId}','dispatchDate',this.value)" class="px-2 py-1 rounded-lg border border-slate-300 font-mono text-[11px]" /></td>
         <td class="py-2.5 px-3"><select onchange="updatePlanField('${p.planId}','stage',this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">${stages.map((s) => `<option value="${s}" ${p.stage === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-      </tr>`).join('') : `<tr><td colspan="12" class="py-10 text-center text-slate-400">No active jobs in Planning. Click <strong>Approve to Production</strong> in 1. Quotation or fetch a repeat job from <strong>4. Dispatch</strong>.</td></tr>`;
+      </tr>`;
+      }).join('') : `<tr><td colspan="${colCount}" class="py-10 text-center text-slate-400">No active jobs in Planning. Click <strong>Approve to Production</strong> in 1. Quotation or fetch a repeat job from <strong>4. Dispatch</strong>.</td></tr>`;
+    }
+
+    function updatePlanUnitRate(planId, val) {
+      if (activeRole !== 'OWNER') return;
+      const idx = planningQueue.findIndex((p) => p.planId === planId);
+      if (idx < 0) return;
+      const rate = Math.max(0, parseFloat(val) || 0);
+      const qty = Number(planningQueue[idx].orderQty) || 0;
+      planningQueue[idx].unitRate = rate;
+      planningQueue[idx].quoteSubtotal = rate * qty;
+      planningQueue[idx].gstAmount = planningQueue[idx].quoteSubtotal * 0.18;
+      planningQueue[idx].grandTotal = planningQueue[idx].quoteSubtotal + planningQueue[idx].gstAmount;
+      safeJsonSave(LS_KEYS.planning, planningQueue);
+      renderPlanningTable();
+      showToast('Updated Rate / Label (Owner only)');
     }
     function updatePlanField(planId, field, value) {
       const idx = planningQueue.findIndex((p) => p.planId === planId);
