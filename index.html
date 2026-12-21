@@ -644,6 +644,7 @@
             <button type="button" onclick="document.getElementById('rmCsvFileInput').click()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-upload mr-1"></i>Upload CSV</button>
             <button type="button" onclick="downloadRmCsvTemplate()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-file-lines mr-1"></i>Template</button>
             <button type="button" onclick="exportRmStockCsv()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"><i class="fa-solid fa-download text-emerald-400 mr-1"></i>CSV</button>
+            <button type="button" onclick="cleanCorruptedRmRows()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold"><i class="fa-solid fa-broom mr-1"></i>Clean Corrupted Rows</button>
           </div>
 
           <div id="rmMaterialPillsBar" class="flex flex-wrap items-center gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 text-xs"></div>
@@ -2118,9 +2119,20 @@
     function handleRmCsvUpload(e) {
       const file = e.target && e.target.files && e.target.files[0];
       if (!file) return;
+      if (!/\.csv$/i.test(file.name)) {
+        showToast('Please upload a .csv file only (not Excel .xlsx/.xls)');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = function(ev) {
-        const lines = String(ev.target.result || '').trim().split(/\r?\n/).slice(1);
+        const text = String(ev.target.result || '');
+        if (/[\x00-\x08\x0E-\x1F\uFFFD]/.test(text.slice(0, 1000))) {
+          showToast('Invalid/binary file detected. Please save as CSV UTF-8 and retry.');
+          e.target.value = '';
+          return;
+        }
+        const lines = text.trim().split(/\r?\n/).slice(1);
         let added = 0;
         lines.forEach((line) => {
           const cols = line.split(',').map((s) => s.trim().replace(/^"|"$/g, ''));
@@ -2140,6 +2152,17 @@
         e.target.value = '';
       };
       reader.readAsText(file);
+    }
+    function cleanCorruptedRmRows() {
+      const before = rmTransactions.length;
+      const isBad = (s) => /[\uFFFD\x00-\x08\x0E-\x1F]/.test(String(s || ''));
+      rmTransactions = rmTransactions.filter((t) => !isBad(t.material) && !isBad(t.partyOrJob) && !isBad(t.billOrCode) && !isBad(t.date));
+      const removed = before - rmTransactions.length;
+      if (removed === 0) { showToast('No corrupted rows found'); return; }
+      safeJsonSave(LS_KEYS.rm, rmTransactions);
+      updateAllBadges();
+      renderRmRegister();
+      showToast(`Cleaned ${removed} corrupted row(s) & synced to cloud!`);
     }
     function exportRmStockCsv() {
       if (!rmTransactions.length) { showToast('No stock movements to export'); return; }
