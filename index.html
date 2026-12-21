@@ -696,7 +696,7 @@
                 <option value="ALL">All Stages</option><option value="Pre-Press / Plate Making">Pre-Press / Plate Making</option><option value="Material Slitting">Material Slitting</option>
                 <option value="On Flexo Press">On Flexo Press</option><option value="Slitting & Rewinding">Slitting &amp; Rewinding</option><option value="QC & Packing">QC &amp; Packing</option><option value="Ready for Dispatch">Ready for Dispatch</option>
               </select>
-              <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold"><i class="fa-solid fa-print text-indigo-400 mr-1"></i>Print Schedule</button>
+              <button type="button" onclick="printPlanningScheduleA4()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold"><i class="fa-solid fa-print text-indigo-400 mr-1"></i>Print Schedule</button>
               <button type="button" onclick="exportPlanningCsv()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200"><i class="fa-solid fa-file-csv text-emerald-600 mr-1"></i>CSV</button>
             </div>
           </div>
@@ -2668,6 +2668,69 @@
       updateAllBadges();
       renderPlanningTable();
       showToast('Removed from Planning');
+    }
+
+    function printPlanningScheduleA4() {
+      const stageF = getStr('planStageFilter', 'ALL');
+      const list = planningQueue.filter((p) => stageF === 'ALL' || p.stage === stageF);
+      if (!list.length) { showToast('No jobs in Production Planning to print'); return; }
+      let totR = 0, totS = 0;
+      list.forEach((p) => { totR += Number(p.grossRmt) || 0; totS += Number(p.grossSqm) || 0; });
+      const todayFull = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const rowsHtml = list.map((p, i) => `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} border-b border-slate-300 align-top">
+        <td class="py-1.5 px-1.5 text-center font-mono text-[9px] text-slate-500 border-r border-slate-200">${i + 1}</td>
+        <td class="py-1.5 px-1.5 font-mono font-black text-indigo-800 text-[9px] whitespace-nowrap border-r border-slate-200">${p.jobCardNo || ''}<div class="text-[7.5px] font-normal text-slate-500">${p.approvedAt || ''}</div></td>
+        <td class="py-1.5 px-1.5 font-extrabold text-slate-900 text-[9px] border-r border-slate-200">${p.customerName || ''}<div class="text-[7.5px] font-bold ${p.orderType === 'repeat' ? 'text-emerald-700' : 'text-indigo-700'}">${p.orderType === 'repeat' ? 'Repeat' : 'New Job'}</div></td>
+        <td class="py-1.5 px-1.5 text-[9px] border-r border-slate-200"><div class="font-bold text-slate-900">${p.jobName || ''}</div><div class="text-[8px] text-slate-600">${p.labelWidth}×${p.labelLength}mm • ${fmtNum(p.orderQty)} NOS • ${p.numColors}C</div></td>
+        <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[9px] whitespace-nowrap border-r border-slate-200">${p.teeth}T<div class="text-[7.5px] font-normal text-slate-600">${Number(p.repeatMm).toFixed(2)}mm</div></td>
+        <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[9px] whitespace-nowrap border-r border-slate-200">${p.totalUps} Ups<div class="text-[7.5px] font-normal text-slate-600">${p.upsAcross}×${p.upsAround}</div></td>
+        <td class="py-1.5 px-1.5 text-center font-black text-[9px] whitespace-nowrap border-r border-slate-200">${p.selectedWinding || ''}</td>
+        <td class="py-1.5 px-1.5 text-right font-mono font-bold text-[9px] whitespace-nowrap border-r border-slate-200">${Number(p.webWidthMm).toFixed(1)} mm<div class="text-[7.5px] font-sans font-normal text-slate-600">${p.substrateName || ''}</div></td>
+        <td class="py-1.5 px-1.5 text-right font-mono font-black text-indigo-900 text-[9px] whitespace-nowrap border-r border-slate-200">${fmtNum(p.grossRmt, 1)} m</td>
+        <td class="py-1.5 px-1.5 text-right font-mono font-black text-emerald-900 text-[9px] whitespace-nowrap border-r border-slate-200">${fmtNum(p.grossSqm, 2)} m²</td>
+        <td class="py-1.5 px-1.5 text-center font-mono text-[8.5px] whitespace-nowrap border-r border-slate-200">${p.dispatchDate || '—'}</td>
+        <td class="py-1.5 px-1.5 font-bold text-[8.5px] text-slate-800">${p.stage || 'Pre-Press / Plate Making'}</td>
+      </tr>`).join('');
+
+      const w = window.open('', '_blank', 'width=1200,height=850');
+      if (!w) { showToast('Allow pop-ups to print the full schedule'); return; }
+      w.document.write(`<!DOCTYPE html><html><head><title>Production Planning &amp; Press Schedule — ${companySettings.name}</title>
+        <script src="https://cdn.tailwindcss.com"><\/script>
+        <style>@page { size: A4 landscape; margin: 6mm; } body { font-family: Inter, Arial, sans-serif; background: #fff; color: #0f172a; } tr { page-break-inside: avoid; }</style>
+      </head><body class="p-3">
+        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-2 mb-3">
+          <div>
+            <h1 class="text-base font-black tracking-tight">${companySettings.name} — Production Planning &amp; Press Schedule</h1>
+            <p class="text-[10px] text-slate-600">Stage Filter: <strong>${stageF}</strong> • Printed on ${todayFull}</p>
+          </div>
+          <div class="flex gap-4 text-right text-[10px] font-mono">
+            <div><div class="text-slate-500 text-[8.5px] uppercase font-sans font-bold">Total Jobs</div><div class="font-black text-sm">${list.length}</div></div>
+            <div><div class="text-slate-500 text-[8.5px] uppercase font-sans font-bold">Total RMT</div><div class="font-black text-sm text-indigo-800">${fmtNum(totR, 1)} m</div></div>
+            <div><div class="text-slate-500 text-[8.5px] uppercase font-sans font-bold">Total SQMT</div><div class="font-black text-sm text-emerald-800">${fmtNum(totS, 2)} m²</div></div>
+          </div>
+        </div>
+        <table class="w-full border border-slate-300 border-collapse text-left">
+          <thead>
+            <tr class="bg-slate-900 text-white uppercase text-[8px] whitespace-nowrap">
+              <th class="py-1.5 px-1.5 text-center border-r border-slate-700">#</th>
+              <th class="py-1.5 px-1.5 border-r border-slate-700">Job Code</th>
+              <th class="py-1.5 px-1.5 border-r border-slate-700">Party Name</th>
+              <th class="py-1.5 px-1.5 border-r border-slate-700">Job Name &amp; Specs</th>
+              <th class="py-1.5 px-1.5 text-center border-r border-slate-700">Cylinder</th>
+              <th class="py-1.5 px-1.5 text-center border-r border-slate-700">Total Ups</th>
+              <th class="py-1.5 px-1.5 text-center border-r border-slate-700">Wind</th>
+              <th class="py-1.5 px-1.5 text-right border-r border-slate-700">Paper Width</th>
+              <th class="py-1.5 px-1.5 text-right border-r border-slate-700">RMT</th>
+              <th class="py-1.5 px-1.5 text-right border-r border-slate-700">SQMT</th>
+              <th class="py-1.5 px-1.5 text-center border-r border-slate-700">Dispatch</th>
+              <th class="py-1.5 px-1.5">Stage</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <script>window.onload=function(){setTimeout(function(){window.print();},450);};<\/script>
+      </body></html>`);
+      w.document.close();
     }
 
     // ==================== 3B. DISPATCH STATUS & REPEAT JOB FETCH ====================
