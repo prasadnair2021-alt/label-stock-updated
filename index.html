@@ -692,6 +692,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div><h2 class="text-base font-extrabold text-slate-900">Production Planning &amp; Press Schedule</h2><p class="text-xs text-slate-500">Click any Job Card button to view &amp; print the official single-page A4 Job Card</p></div>
             <div class="flex items-center gap-2">
+              <button type="button" onclick="fixDuplicateJobCodes()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold"><i class="fa-solid fa-hashtag mr-1"></i>Fix Codes</button>
               <select id="planStageFilter" onchange="renderPlanningTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
                 <option value="ALL">All Stages</option><option value="Pre-Press / Plate Making">Pre-Press / Plate Making</option><option value="Material Slitting">Material Slitting</option>
                 <option value="On Flexo Press">On Flexo Press</option><option value="Slitting & Rewinding">Slitting &amp; Rewinding</option><option value="QC & Packing">QC &amp; Packing</option><option value="Ready for Dispatch">Ready for Dispatch</option>
@@ -1167,6 +1168,59 @@
       b.classList.remove('hidden');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => b.classList.add('hidden'), 3000);
+    }
+
+    function getNextUniqueQuoteNo() {
+      let maxNum = 0;
+      const scan = (val) => {
+        const m = String(val || '').match(/(\d+)$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum && n < 100000) maxNum = n;
+        }
+      };
+      costLedger.forEach((q) => scan(q.quoteNo));
+      planningQueue.forEach((p) => { scan(p.jobCardNo); scan(p.quoteNo); });
+      dispatchQueue.forEach((d) => { scan(d.jobCardNo); scan(d.quoteNo); });
+      return `QTN-2612-${String(maxNum + 1).padStart(4, '0')}`;
+    }
+
+    function fixDuplicateJobCodes() {
+      const seen = new Set();
+      let maxNum = 0;
+      const scan = (val) => {
+        const m = String(val || '').match(/^QTN-2612-(\d+)$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      };
+      [...costLedger, ...planningQueue, ...dispatchQueue].forEach((x) => {
+        scan(x.jobCardNo);
+        scan(x.quoteNo);
+      });
+      let fixed = 0;
+      const makeUnique = (obj, key) => {
+        const cur = String(obj[key] || '').trim();
+        if (!cur || seen.has(cur)) {
+          maxNum++;
+          obj[key] = `QTN-2612-${String(maxNum).padStart(4, '0')}`;
+          if (key === 'jobCardNo') obj.quoteNo = obj[key];
+          fixed++;
+        }
+        seen.add(obj[key]);
+      };
+      dispatchQueue.slice().reverse().forEach((d) => makeUnique(d, 'jobCardNo'));
+      planningQueue.slice().reverse().forEach((p) => makeUnique(p, 'jobCardNo'));
+      costLedger.slice().reverse().forEach((q) => makeUnique(q, 'quoteNo'));
+      safeJsonSave(LS_KEYS.quotes, costLedger);
+      safeJsonSave(LS_KEYS.planning, planningQueue);
+      safeJsonSave(LS_KEYS.dispatch, dispatchQueue);
+      renderPlanningTable();
+      renderDispatchTable();
+      renderLedgerTable();
+      recalculateAll();
+      showToast(fixed > 0 ? `Fixed ${fixed} duplicate job code(s)!` : 'All job codes are already unique');
     }
 
     function isKgMaterial(matName) {
@@ -1809,7 +1863,7 @@
       const unitRate = (amortizeTooling ? quoteSubtotal : (materialCost + allInConversion)) / orderQty;
       const gstAmount = quoteSubtotal * 0.18;
       const grandTotal = quoteSubtotal + gstAmount;
-      const quoteNo = editingQuoteNo || `QTN-2612-${String(costLedger.length + 1).padStart(4, '0')}`;
+      const quoteNo = editingQuoteNo || getNextUniqueQuoteNo();
 
       const inkCoveragePct = Math.max(5, Math.min(100, getNum('inkCoveragePct', 30)));
       const inkTrayLossKg = Math.max(0, getNum('inkTrayLossKg', 0.15));
