@@ -1861,11 +1861,6 @@
       if (el('rmSubTabLedger')) el('rmSubTabLedger').className = v === 'ledger' ? 'px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-extrabold' : 'px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold';
       if (el('rmGroupedStockList')) el('rmGroupedStockList').classList.toggle('hidden', v !== 'grouped');
       if (el('rmAllMovementsContainer')) el('rmAllMovementsContainer').classList.toggle('hidden', v !== 'ledger');
-    }
-
-    function setRmPillFilter(mat) {
-      rmActivePill = mat;
-      syncRawMaterialsUI();
       renderRmRegister();
     }
 
@@ -1941,17 +1936,17 @@
       setText('rmGroupedCount', String(groups.length));
 
       const gBox = el('rmGroupedStockList');
-      if (gBox) {
+      if (gBox && rmSubView === 'grouped') {
         gBox.innerHTML = groups.length ? groups.map((g) => {
           const balR = Math.max(0, g.inR - g.outR), balS = Math.max(0, g.inS - g.outS);
           const isKg = isKgMaterial(g.material);
           const open = Boolean(expandedRmGroups[g.key]);
           const safeMat = g.material.replace(/'/g, "\\'");
-          const rollChips = g.txns.filter((t) => t.type === 'INWARD').flatMap((t) =>
+          const rollChips = open ? g.txns.filter((t) => t.type === 'INWARD').flatMap((t) =>
             expandRollIds(t.rollBatchId, t.numRolls).map((rid) =>
               `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-[10px] font-bold"><i class="fa-solid fa-barcode mr-1"></i>${rid}: ${fmtNum(t.lengthPerRoll, 1)}m</span>`
             )
-          ).join('');
+          ).join('') : '';
           return `<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
             <div onclick="toggleRmGroup('${g.key}')" class="p-4 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-slate-50">
               <div class="flex items-center gap-3">
@@ -1995,7 +1990,7 @@
       });
       setText('rmAllMovementsCount', String(filtered.length));
       const tbody = el('rmLedgerTableBody');
-      if (tbody) {
+      if (tbody && rmSubView === 'ledger') {
         tbody.innerHTML = filtered.length ? filtered.map((t) => {
           const isIn = t.type === 'INWARD';
           const isKg = isKgMaterial(t.material);
