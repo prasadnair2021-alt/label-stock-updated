@@ -1013,6 +1013,41 @@
     </div>
   </div>
 
+  <!-- Return Unused Press Roll Modal (Lower Wastage / Leftover RMT) -->
+  <div id="returnOutwardModal" class="fixed inset-0 bg-slate-900/75 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <span class="text-sm font-extrabold"><i class="fa-solid fa-rotate-left mr-1.5"></i>Return Unused Roll to Stock</span>
+        <button type="button" onclick="closeReturnOutwardModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div id="retModalJobTitle" class="font-black text-slate-900 text-sm">Job Name</div>
+          <div id="retModalJobMeta" class="text-[11px] text-slate-600 font-mono">Issued RMT • Width • Material</div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Actual Wastage Used (%)</label>
+            <input type="number" id="retModalActualWastage" min="0" max="50" step="0.5" value="5" oninput="onReturnWastageInput()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block font-bold text-emerald-800 mb-1">Returned Roll RMT *</label>
+            <input type="number" id="retModalReturnRmt" min="1" step="0.5" oninput="previewReturnRollCalc()" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-500 font-mono font-black text-sm text-slate-900" />
+          </div>
+        </div>
+        <div id="retModalCalcPreview" class="p-3 rounded-xl bg-slate-900 text-white font-mono text-[11px] space-y-1">
+          <div class="text-emerald-400 font-black">Credit Back to Stock: 0.0 RMT | 0.00 SQMT</div>
+        </div>
+      </div>
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-between items-center gap-2">
+        <button type="button" onclick="closeReturnOutwardModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold">Cancel</button>
+        <button type="button" onclick="confirmReturnUnusedRoll()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+          <i class="fa-solid fa-box-open mr-1"></i>Credit Roll Back to Stock
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 no-print">
     <i class="fa-solid fa-circle-check text-emerald-400"></i>
     <span id="toastMessage">Saved</span>
@@ -2016,7 +2051,10 @@
                       : '';
                     const cleanBill = String(t.billOrCode || '').replace(/\s*\[Rolls:[^\]]*\]/, '');
                     const displayRolls = t.type === 'OUTWARD' && rollMatch ? `${rollMatch[1].split(',').length} rolls` : `${t.numRolls} × ${fmtNum(t.lengthPerRoll, 0)}m`;
-                    return `<tr class="border-t border-slate-100"><td class="py-1.5 px-2.5 font-mono">${t.date}</td><td class="py-1.5 px-2.5 font-extrabold ${t.type === 'INWARD' ? 'text-emerald-700' : 'text-amber-700'}">${t.type}</td><td class="py-1.5 px-2.5 font-mono font-bold text-indigo-700">${t.rollBatchId}</td><td class="py-1.5 px-2.5 font-mono font-bold">${displayRolls}</td><td class="py-1.5 px-2.5 text-right font-mono font-bold">${t.type === 'INWARD' ? '+' : '-'}${fmtNum(t.rmt, 1)} m</td><td class="py-1.5 px-2.5 text-right font-mono font-bold">${fmtNum(t.sqmt, 2)} sq</td><td class="py-1.5 px-2.5"><div>${t.partyOrJob} <span class="text-slate-400">(${cleanBill})</span></div>${rollBadges}</td><td class="py-1.5 px-2.5 text-right"><button type="button" onclick="printRollBarcodes('${t.id}')" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold"><i class="fa-solid fa-barcode mr-1"></i>Print (${t.numRolls})</button></td></tr>`;
+                    const retBtn = t.type === 'OUTWARD'
+                      ? `<button type="button" onclick="openReturnOutwardModal('${t.id}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold mr-1" title="Return unused roll from lower wastage"><i class="fa-solid fa-rotate-left mr-0.5"></i>Return</button>`
+                      : '';
+                    return `<tr class="border-t border-slate-100"><td class="py-1.5 px-2.5 font-mono">${t.date}</td><td class="py-1.5 px-2.5 font-extrabold ${t.type === 'INWARD' ? 'text-emerald-700' : 'text-amber-700'}">${t.type}</td><td class="py-1.5 px-2.5 font-mono font-bold text-indigo-700">${t.rollBatchId}</td><td class="py-1.5 px-2.5 font-mono font-bold">${displayRolls}</td><td class="py-1.5 px-2.5 text-right font-mono font-bold">${t.type === 'INWARD' ? '+' : '-'}${fmtNum(t.rmt, 1)} m</td><td class="py-1.5 px-2.5 text-right font-mono font-bold">${fmtNum(t.sqmt, 2)} sq</td><td class="py-1.5 px-2.5"><div>${t.partyOrJob} <span class="text-slate-400">(${cleanBill})</span></div>${rollBadges}</td><td class="py-1.5 px-2.5 text-right whitespace-nowrap">${retBtn}<button type="button" onclick="printRollBarcodes('${t.id}')" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold"><i class="fa-solid fa-barcode mr-1"></i>Print (${t.numRolls})</button></td></tr>`;
                   }).join('')}</tbody>
                 </table>
               </div>
@@ -2052,12 +2090,98 @@
             <td class="py-2 px-3 font-semibold">${t.partyOrJob} <span class="text-slate-400 font-mono text-[10px]">(${t.billOrCode})</span></td>
             <td class="py-2 px-3 text-slate-600">${t.personBy || ''}</td>
             <td class="py-2 px-3 text-center space-x-1">
+              ${!isIn ? `<button type="button" onclick="openReturnOutwardModal('${t.id}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px]" title="Return unused roll"><i class="fa-solid fa-rotate-left mr-0.5"></i>Return</button>` : ''}
               <button type="button" onclick="printRollBarcodes('${t.id}')" class="px-2 py-0.5 rounded bg-slate-900 text-white font-bold text-[10px]"><i class="fa-solid fa-barcode mr-1"></i>Print (${t.numRolls})</button>
               ${adminBtns}
             </td>
           </tr>`;
         }).join('') : `<tr><td colspan="10" class="py-8 text-center text-slate-400">No stock movements recorded yet.</td></tr>`;
       }
+    }
+
+    let returnOutwardTxn = null;
+    function openReturnOutwardModal(txnId) {
+      const tx = rmTransactions.find((x) => x.id === txnId && x.type === 'OUTWARD');
+      if (!tx) return;
+      returnOutwardTxn = tx;
+      setText('retModalJobTitle', `${tx.partyOrJob} (${tx.rollBatchId})`);
+      setText('retModalJobMeta', `${tx.material} • ${tx.widthMm} mm • Issued: ${fmtNum(tx.rmt, 1)} RMT`);
+      const codeMatch = String(tx.billOrCode || '').match(/QTN-[\w-]+/);
+      const job = codeMatch ? (planningQueue.find((p) => p.jobCardNo === codeMatch[0]) || costLedger.find((q) => q.quoteNo === codeMatch[0])) : null;
+      const budgetedWastage = job ? Number(job.wastagePct ?? 10) : 10;
+      const defaultActualWastage = Math.max(0, Math.min(budgetedWastage, 5));
+      if (el('retModalActualWastage')) el('retModalActualWastage').value = defaultActualWastage;
+      onReturnWastageInput();
+      const modal = el('returnOutwardModal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeReturnOutwardModal() {
+      returnOutwardTxn = null;
+      const modal = el('returnOutwardModal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function onReturnWastageInput() {
+      if (!returnOutwardTxn) return;
+      const codeMatch = String(returnOutwardTxn.billOrCode || '').match(/QTN-[\w-]+/);
+      const job = codeMatch ? (planningQueue.find((p) => p.jobCardNo === codeMatch[0]) || costLedger.find((q) => q.quoteNo === codeMatch[0])) : null;
+      const budgetedWastage = job ? Number(job.wastagePct ?? 10) : 10;
+      const actualWastage = Math.max(0, getNum('retModalActualWastage', 5));
+      const netRmt = job && Number(job.netRmt) > 0
+        ? Number(job.netRmt)
+        : Number(returnOutwardTxn.rmt) / (1 + budgetedWastage / 100);
+      const actualUsedRmt = netRmt * (1 + actualWastage / 100);
+      const returnedRmt = Math.max(0, Math.round((Number(returnOutwardTxn.rmt) - actualUsedRmt) * 10) / 10);
+      if (el('retModalReturnRmt')) el('retModalReturnRmt').value = returnedRmt;
+      previewReturnRollCalc();
+    }
+
+    function previewReturnRollCalc() {
+      if (!returnOutwardTxn) return;
+      const retRmt = Math.max(0, getNum('retModalReturnRmt', 0));
+      const retSqm = (Number(returnOutwardTxn.widthMm) * retRmt) / 1000;
+      const netUsed = Math.max(0, Number(returnOutwardTxn.rmt) - retRmt);
+      const box = el('retModalCalcPreview');
+      if (box) {
+        box.innerHTML = `<div>Net Job Consumption: <strong class="text-amber-300">${fmtNum(netUsed, 1)} RMT</strong></div>
+          <div class="text-emerald-400 font-black">Credit Back to Stock: +${fmtNum(retRmt, 1)} RMT | +${fmtNum(retSqm, 2)} SQMT</div>`;
+      }
+    }
+
+    function confirmReturnUnusedRoll() {
+      if (!returnOutwardTxn) return;
+      const retRmt = Math.max(0, getNum('retModalReturnRmt', 0));
+      if (retRmt <= 0 || retRmt >= Number(returnOutwardTxn.rmt)) {
+        showToast('Enter a valid returned RMT less than issued RMT');
+        return;
+      }
+      const retSqm = (Number(returnOutwardTxn.widthMm) * retRmt) / 1000;
+      const retId = nextBatchId('INWARD', 1).replace('GRN-RL-', 'RET-RL-');
+      const cleanBill = String(returnOutwardTxn.billOrCode || '').replace(/\s*\[Rolls:[^\]]*\]/, '');
+      const entry = {
+        id: 'RM-' + Date.now(),
+        type: 'INWARD',
+        rollBatchId: retId,
+        material: returnOutwardTxn.material,
+        date: new Date().toISOString().slice(0, 10),
+        widthMm: Number(returnOutwardTxn.widthMm),
+        lengthPerRoll: retRmt,
+        numRolls: 1,
+        rmt: retRmt,
+        sqmt: retSqm,
+        weightKg: isKgMaterial(returnOutwardTxn.material) ? retSqm * 0.09 : 0,
+        partyOrJob: `Press Return • ${returnOutwardTxn.partyOrJob}`,
+        billOrCode: `Return vs ${returnOutwardTxn.rollBatchId} (${cleanBill})`,
+        personBy: getStr('outwardIssuedBy', 'Prasad (Owner)')
+      };
+      rmTransactions.unshift(entry);
+      safeJsonSave(LS_KEYS.rm, rmTransactions);
+      updateAllBadges();
+      renderRmRegister();
+      recalcOutwardBatch();
+      closeReturnOutwardModal();
+      showToast(`Returned +${fmtNum(retRmt, 1)} RMT (${retId}) back to live stock!`);
     }
 
     function printRollBarcodes(txnId) {
