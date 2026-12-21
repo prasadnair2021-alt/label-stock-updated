@@ -693,6 +693,9 @@
             <div><h2 class="text-base font-extrabold text-slate-900">Production Planning &amp; Press Schedule</h2><p class="text-xs text-slate-500">Click any Job Card button to view &amp; print the official single-page A4 Job Card</p></div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="fixDuplicateJobCodes()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold"><i class="fa-solid fa-hashtag mr-1"></i>Fix Codes</button>
+              <input type="file" id="planCsvFileInput" accept=".csv" onchange="handlePlanningCsvUpload(event)" class="hidden" />
+              <button type="button" onclick="document.getElementById('planCsvFileInput').click()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-upload mr-1"></i>Upload CSV</button>
+              <button type="button" onclick="downloadPlanningCsvTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold"><i class="fa-solid fa-file-lines mr-1"></i>Template</button>
               <select id="planStageFilter" onchange="renderPlanningTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
                 <option value="ALL">All Stages</option><option value="Pre-Press / Plate Making">Pre-Press / Plate Making</option><option value="Material Slitting">Material Slitting</option>
                 <option value="On Flexo Press">On Flexo Press</option><option value="Slitting & Rewinding">Slitting &amp; Rewinding</option><option value="QC & Packing">QC &amp; Packing</option><option value="Ready for Dispatch">Ready for Dispatch</option>
@@ -2722,6 +2725,93 @@
       updateAllBadges();
       renderPlanningTable();
       showToast('Removed from Planning');
+    }
+
+    function downloadPlanningCsvTemplate() {
+      const csv = [
+        'PartyName,JobName,WidthMm,HeightMm,OrderQty,NumColors,Substrate,Teeth,UpsAcross,UpsAround,Winding,DispatchDate,Stage,OrderType',
+        'Raman & Weil Pvt Ltd,Baccirub 500 ML Front,85,48,25000,4,Chromo Paper - Gloss,84,2,5,F4,2026-12-30,Pre-Press / Plate Making,new'
+      ].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'prahar-planning-template.csv';
+      a.click();
+    }
+
+    function handlePlanningCsvUpload(e) {
+      const file = e.target && e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!/\.csv$/i.test(file.name)) {
+        showToast('Please upload a .csv file only (save Excel as CSV UTF-8)');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const text = String(ev.target.result || '');
+        if (/[\x00-\x08\x0E-\x1F\uFFFD]/.test(text.slice(0, 1000))) {
+          showToast('Invalid/binary file detected. Save as CSV UTF-8 and retry.');
+          e.target.value = '';
+          return;
+        }
+        const lines = text.trim().split(/\r?\n/).slice(1);
+        let added = 0;
+        const todayShort = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        lines.forEach((line) => {
+          if (!line.trim()) return;
+          const cols = line.split(',').map((s) => s.trim().replace(/^"|"$/g, ''));
+          if (cols.length < 5) return;
+          const customerName = cols[0] || 'Valued Customer';
+          const jobName = cols[1] || 'Label Job';
+          const labelWidth = Math.max(5, parseFloat(cols[2]) || 85);
+          const labelLength = Math.max(5, parseFloat(cols[3]) || 48);
+          const orderQty = Math.max(1, parseInt(cols[4], 10) || 10000);
+          const numColors = Math.max(0, parseInt(cols[5], 10) || 4);
+          const substrateName = cols[6] || (rawMaterials[0]?.name || 'Chromo Paper - Gloss');
+          const teeth = Math.max(40, parseInt(cols[7], 10) || 84);
+          const upsAcross = Math.max(1, parseInt(cols[8], 10) || 2);
+          const upsAround = Math.max(1, parseInt(cols[9], 10) || 4);
+          const selectedWinding = (cols[10] || 'F4').toUpperCase();
+          const dispatchDate = cols[11] || new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+          const stage = cols[12] || 'Pre-Press / Plate Making';
+          const orderType = /repeat/i.test(cols[13] || '') ? 'repeat' : 'new';
+
+          const repeatMm = teeth * CP_MM;
+          const totalUps = upsAcross * upsAround;
+          const webWidthMm = upsAcross * labelLength + (upsAcross - 1) * 3.0 + 12;
+          const wastagePct = 10;
+          const revs = Math.ceil(orderQty / totalUps);
+          const netRmt = (revs * repeatMm) / 1000;
+          const grossRmt = netRmt * (1 + wastagePct / 100);
+          const netSqm = (webWidthMm * netRmt) / 1000;
+          const grossSqm = (webWidthMm * grossRmt) / 1000;
+          const code = getNextUniqueQuoteNo();
+
+          planningQueue.unshift({
+            planId: 'PLAN-' + Date.now() + '-' + added,
+            jobCardNo: code,
+            quoteNo: code,
+            customerName, jobName, orderType,
+            labelMode: 'single',
+            labelLength, labelWidth, numColors,
+            coreSize: selectedWinding === 'SHEET' ? 'Sheet Form' : '3" (76mm)',
+            finishingType: 'UV Gloss Varnish',
+            orderQty, selectedWinding, substrateName,
+            wastagePct, teeth, repeatMm, upsAcross, upsAround, totalUps,
+            webWidthMm, netRmt, grossRmt, netSqm, grossSqm,
+            approvedAt: todayShort,
+            dispatchDate,
+            stage
+          });
+          added++;
+        });
+        safeJsonSave(LS_KEYS.planning, planningQueue);
+        updateAllBadges();
+        renderPlanningTable();
+        showToast(`Imported ${added} job(s) into Production Planning!`);
+        e.target.value = '';
+      };
+      reader.readAsText(file);
     }
 
     function printPlanningScheduleA4() {
