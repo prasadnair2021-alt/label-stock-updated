@@ -699,9 +699,10 @@
             <div><h2 class="text-base font-extrabold text-slate-900">Production Planning &amp; Press Schedule</h2><p class="text-xs text-slate-500">Click any Job Card button to view &amp; print the official single-page A4 Job Card</p></div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="planStageFilter" onchange="renderPlanningTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-                <option value="ALL">All Stages</option><option value="Pre-Press / Plate Making">Pre-Press / Plate Making</option><option value="Material Slitting">Material Slitting</option>
-                <option value="On Flexo Press">On Flexo Press</option><option value="Slitting & Rewinding">Slitting &amp; Rewinding</option><option value="QC & Packing">QC &amp; Packing</option><option value="Ready for Dispatch">Ready for Dispatch</option>
-              </select>
+  <option value="ALL">All Stages</option>
+  <option value="On Flexo Press">On Flexo Press</option>
+  <option value="Ready for Dispatch">Ready for Dispatch</option>
+</select>
               <button type="button" onclick="fixDuplicateJobCodes()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold"><i class="fa-solid fa-wrench mr-1"></i>Fix Codes</button>
               <input type="file" id="planCsvFileInput" accept=".csv" onchange="handlePlanningCsvUpload(event)" class="hidden" />
               <button type="button" onclick="document.getElementById('planCsvFileInput').click()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-upload mr-1"></i>Upload CSV</button>
@@ -2449,7 +2450,7 @@ function renderPlanningTable() {
   setText('planKpiDone', String(dispatchQueue.length));
   if (isOwner) setText('planKpiSalesExclGst', fmtInr(totSalesExclGst, 2));
 
-  const stages = ['Pre-Press / Plate Making', 'Material Slitting', 'On Flexo Press', 'Slitting & Rewinding', 'QC & Packing', 'Ready for Dispatch'];
+  const stages = ['On Flexo Press', 'Ready for Dispatch'];
   const tbody = el('planningTableBody');
   if (!tbody) return;
   const colCount = isOwner ? 13 : 12;
