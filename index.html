@@ -696,13 +696,16 @@
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div><h2 class="text-base font-extrabold text-slate-900">Production Planning &amp; Press Schedule</h2><p class="text-xs text-slate-500">Click any Job Card button to view &amp; print the official single-page A4 Job Card</p></div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Production Planning &amp; Press Schedule</h2>
+              <p class="text-xs text-slate-500">Click any Job Card button to view &amp; print the official single-page A4 Job Card</p>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="planStageFilter" onchange="renderPlanningTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-  <option value="ALL">All Stages</option>
-  <option value="On Flexo Press">On Flexo Press</option>
-  <option value="Ready for Dispatch">Ready for Dispatch</option>
-</select>
+                <option value="ALL">All Stages</option>
+                <option value="On Flexo Press">On Flexo Press</option>
+                <option value="Ready for Dispatch">Ready for Dispatch</option>
+              </select>
               <button type="button" onclick="fixDuplicateJobCodes()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold"><i class="fa-solid fa-wrench mr-1"></i>Fix Codes</button>
               <input type="file" id="planCsvFileInput" accept=".csv" onchange="handlePlanningCsvUpload(event)" class="hidden" />
               <button type="button" onclick="document.getElementById('planCsvFileInput').click()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-upload mr-1"></i>Upload CSV</button>
@@ -710,20 +713,66 @@
               <button type="button" onclick="printPlanningScheduleA4()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold"><i class="fa-solid fa-print text-indigo-400 mr-1"></i>Print Schedule</button>
             </div>
           </div>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+
+          <div id="planTopScroll" class="top-scroll-proxy border border-slate-200 rounded-t-xl bg-slate-50">
+            <div id="planTopScrollInner" class="top-scroll-proxy-inner"></div>
+          </div>
+          <div id="planTableScroll" class="overflow-x-auto border border-t-0 border-slate-200 rounded-b-xl">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-900 text-white uppercase text-[10px] whitespace-nowrap">
-                  <th class="py-3 px-3 text-center">Job Card</th><th class="py-3 px-3">Job Code</th><th class="py-3 px-3">Party Name</th><th class="py-3 px-3">Job Name</th>
-                  <th class="py-3 px-3 text-center">Cylinder</th><th class="py-3 px-3 text-center">Total Ups</th><th class="py-3 px-3 text-center">Winding</th>
-                  <th class="py-3 px-3 text-right">Paper Width</th><th class="py-3 px-3 text-right">RMT</th><th class="py-3 px-3 text-right">SQMT</th>
+                  <th class="py-3 px-3 text-center">Job Card</th>
+                  <th class="py-3 px-3">Job Code</th>
+                  <th class="py-3 px-3">Party Name</th>
+                  <th class="py-3 px-3">Job Name</th>
+                  <th class="py-3 px-3 text-center">Cylinder</th>
+                  <th class="py-3 px-3 text-center">Total Ups</th>
+                  <th class="py-3 px-3 text-center">Winding</th>
+                  <th class="py-3 px-3 text-right">Paper Width</th>
+                  <th class="py-3 px-3 text-right">RMT</th>
+                  <th class="py-3 px-3 text-right">SQMT</th>
                   <th id="planOwnerRateHeader" class="hidden py-3 px-3 text-right bg-amber-900/40 text-amber-300">Rate / Label (₹)</th>
+                  <th class="py-3 px-3 text-center">Target Dispatch</th>
+                  <th class="py-3 px-3">Production Stage</th>
                 </tr>
               </thead>
               <tbody id="planningTableBody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
         </div>
+      </section>
+              <button type="button" onclick="fixDuplicateJobCodes()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold"><i class="fa-solid fa-wrench mr-1"></i>Fix Codes</button>
+              <input type="file" id="planCsvFileInput" accept=".csv" onchange="handlePlanningCsvUpload(event)" class="hidden" />
+              <button type="button" onclick="document.getElementById('planCsvFileInput').click()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-upload mr-1"></i>Upload CSV</button>
+              <button type="button" onclick="downloadPlanningCsvTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200"><i class="fa-solid fa-file-lines mr-1"></i>Template</button>
+              <button type="button" onclick="printPlanningScheduleA4()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold"><i class="fa-solid fa-print text-indigo-400 mr-1"></i>Print Schedule</button>
+            </div>
+          </div>
+          <div id="planTopScroll" class="top-scroll-proxy border border-slate-200 rounded-t-xl bg-slate-50">
+            <div id="planTopScrollInner" class="top-scroll-proxy-inner"></div>
+          </div>
+          <div id="planTableScroll" class="overflow-x-auto border border-t-0 border-slate-200 rounded-b-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[10px] whitespace-nowrap">
+                  <th class="py-3 px-3 text-center">Job Card</th>
+                  <th class="py-3 px-3">Job Code</th>
+                  <th class="py-3 px-3">Party Name</th>
+                  <th class="py-3 px-3">Job Name</th>
+                  <th class="py-3 px-3 text-center">Cylinder</th>
+                  <th class="py-3 px-3 text-center">Total Ups</th>
+                  <th class="py-3 px-3 text-center">Winding</th>
+                  <th class="py-3 px-3 text-right">Paper Width</th>
+                  <th class="py-3 px-3 text-right">RMT</th>
+                  <th class="py-3 px-3 text-right">SQMT</th>
+                  <th id="planOwnerRateHeader" class="hidden py-3 px-3 text-right bg-amber-900/40 text-amber-300">Rate / Label (₹)</th>
+                  <th class="py-3 px-3 text-center">Target Dispatch</th>
+                  <th class="py-3 px-3">Production Stage</th>
+                </tr>
+              </thead>
+              <tbody id="planningTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
       </section>
 
       <!-- ==================== WORKSPACE 3B: DISPATCH STATUS & REPEAT FETCH ==================== -->
