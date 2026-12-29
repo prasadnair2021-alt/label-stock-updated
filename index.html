@@ -1115,6 +1115,7 @@ const WINDING_DESC = {
   F4: 'Outside Wind - Foot First',
   SHEET: 'Sheet Form (Cut Sheets)'
 };
+const PLANNING_STAGES = ['On Flexo Press', 'Ready for Dispatch'];
 
 const LS_KEYS = {
   quotes: 'prahar_erp_quotes_v3',
@@ -1184,6 +1185,38 @@ function comparePlanningTopToBottom(a, b) {
   const aNum = parseInt(String(a?.planId || '').replace(/\D+/g, ''), 10) || 0;
   const bNum = parseInt(String(b?.planId || '').replace(/\D+/g, ''), 10) || 0;
   return aNum - bNum;
+}
+
+function normalizePlanningStage(stage) {
+  return stage === 'Ready for Dispatch' ? 'Ready for Dispatch' : 'On Flexo Press';
+}
+
+function syncPlanningScrollbars() {
+  const top = el('planTopScroll');
+  const topInner = el('planTopScrollInner');
+  const bot = el('planTableScroll');
+  if (!top || !topInner || !bot) return;
+
+  const tbl = bot.querySelector('table');
+  topInner.style.width = (tbl ? tbl.scrollWidth : bot.scrollWidth) + 'px';
+  top.classList.toggle('hidden', topInner.clientWidth <= bot.clientWidth);
+
+  if (top.dataset.bound) return;
+  top.dataset.bound = '1';
+  let locking = false;
+
+  top.addEventListener('scroll', () => {
+    if (locking) return;
+    locking = true;
+    bot.scrollLeft = top.scrollLeft;
+    locking = false;
+  });
+  bot.addEventListener('scroll', () => {
+    if (locking) return;
+    locking = true;
+    top.scrollLeft = bot.scrollLeft;
+    locking = false;
+  });
 }
 
 function showToast(msg) {
@@ -1770,7 +1803,7 @@ function saveCurrentJob(alsoApprove) {
       jobCardNo: latestCalculation.quoteNo,
       approvedAt: latestCalculation.savedAt,
       dispatchDate: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
-      stage: 'Pre-Press / Plate Making'
+      stage: 'On Flexo Press'
     };
     planningQueue.unshift(planItem);
     safeJsonSave(LS_KEYS.planning, planningQueue);
@@ -2430,7 +2463,7 @@ function renderPlanningTable() {
 
   const stageF = getStr('planStageFilter', 'ALL');
   const list = planningQueue
-    .filter((p) => stageF === 'ALL' || p.stage === stageF)
+    .filter((p) => stageF === 'ALL' || normalizePlanningStage(p.stage) === stageF)
     .slice()
     .sort(comparePlanningTopToBottom);
 
@@ -2449,7 +2482,6 @@ function renderPlanningTable() {
   setText('planKpiDone', String(dispatchQueue.length));
   if (isOwner) setText('planKpiSalesExclGst', fmtInr(totSalesExclGst, 2));
 
-  const stages = ['On Flexo Press', 'Ready for Dispatch'];
   const tbody = el('planningTableBody');
   if (!tbody) return;
   const colCount = isOwner ? 13 : 12;
@@ -2462,8 +2494,7 @@ function renderPlanningTable() {
     const webWidthVal = Number(p.webWidthMm) || 0;
     const grossRmtVal = Number(p.grossRmt) || 0;
     const grossSqmVal = Number(p.grossSqm) || 0;
-    const planId = escHtml(p.planId || '');
-    const stageCur = p.stage || 'Pre-Press / Plate Making';
+    const stageCur = normalizePlanningStage(p.stage);
 
     const ownerRateCell = isOwner
       ? `<td class="py-2.5 px-3 text-right bg-amber-50/50">
@@ -2497,9 +2528,11 @@ function renderPlanningTable() {
       <td class="py-2.5 px-3 text-right bg-emerald-50/40 font-mono font-black text-emerald-900">${fmtNum(grossSqmVal, 2)} m²</td>
       ${ownerRateCell}
       <td class="py-2.5 px-3 text-center"><input type="date" value="${escHtml(p.dispatchDate || '')}" onchange="updatePlanField('${escJs(p.planId)}','dispatchDate',this.value)" class="px-2 py-1 rounded-lg border border-slate-300 font-mono text-[11px]" /></td>
-      <td class="py-2.5 px-3"><select onchange="updatePlanField('${escJs(p.planId)}','stage',this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">${stages.map((s) => `<option value="${escHtml(s)}" ${stageCur === s ? 'selected' : ''}>${escHtml(s)}</option>`).join('')}</select></td>
+      <td class="py-2.5 px-3"><select onchange="updatePlanField('${escJs(p.planId)}','stage',this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold bg-white">${PLANNING_STAGES.map((s) => `<option value="${escHtml(s)}" ${stageCur === s ? 'selected' : ''}>${escHtml(s)}</option>`).join('')}</select></td>
     </tr>`;
   }).join('') : `<tr><td colspan="${colCount}" class="py-10 text-center text-slate-400">No active jobs in Planning. Click <strong>Approve to Production</strong> in 1. Quotation or fetch a repeat job from <strong>4. Dispatch</strong>.</td></tr>`;
+
+  syncPlanningScrollbars();
 }
 
 function updatePlanUnitRate(planId, val) {
@@ -2554,7 +2587,7 @@ function deletePlanItem(planId) {
 function downloadPlanningCsvTemplate() {
   const csv = [
     'PartyName,JobName,WidthMm,HeightMm,OrderQty,NumColors,Substrate,Teeth,UpsAcross,UpsAround,Winding,DispatchDate,Stage,OrderType',
-    'Raman & Weil Pvt Ltd,Baccirub 500 ML Front,85,48,25000,4,Chromo Paper - Gloss,84,2,5,F4,2026-12-30,Pre-Press / Plate Making,new'
+    'Raman & Weil Pvt Ltd,Baccirub 500 ML Front,85,48,25000,4,Chromo Paper - Gloss,84,2,5,F4,2026-12-30,On Flexo Press,new'
   ].join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -2597,7 +2630,7 @@ function handlePlanningCsvUpload(e) {
       const upsAround = Math.max(1, parseInt(cols[9], 10) || 4);
       const selectedWinding = (cols[10] || 'F4').toUpperCase();
       const dispatchDate = cols[11] || new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
-      const stage = cols[12] || 'Pre-Press / Plate Making';
+      const stage = normalizePlanningStage(cols[12]);
       const orderType = /repeat/i.test(cols[13] || '') ? 'repeat' : 'new';
 
       const repeatMm = teeth * CP_MM;
@@ -2641,7 +2674,7 @@ function handlePlanningCsvUpload(e) {
 function printPlanningScheduleA4() {
   const stageF = getStr('planStageFilter', 'ALL');
   const list = planningQueue
-    .filter((p) => stageF === 'ALL' || p.stage === stageF)
+    .filter((p) => stageF === 'ALL' || normalizePlanningStage(p.stage) === stageF)
     .slice()
     .sort(comparePlanningTopToBottom);
   if (!list.length) { showToast('No jobs in Production Planning to print'); return; }
@@ -2660,7 +2693,7 @@ function printPlanningScheduleA4() {
     <td class="py-1.5 px-1.5 text-right font-mono font-black text-indigo-900 text-[9px] whitespace-nowrap border-r border-slate-200">${fmtNum(p.grossRmt, 1)} m</td>
     <td class="py-1.5 px-1.5 text-right font-mono font-black text-emerald-900 text-[9px] whitespace-nowrap border-r border-slate-200">${fmtNum(p.grossSqm, 2)} m²</td>
     <td class="py-1.5 px-1.5 text-center font-mono text-[8.5px] whitespace-nowrap border-r border-slate-200">${escHtml(p.dispatchDate || '—')}</td>
-    <td class="py-1.5 px-1.5 font-bold text-[8.5px] text-slate-800">${escHtml(p.stage || 'Pre-Press / Plate Making')}</td>
+    <td class="py-1.5 px-1.5 font-bold text-[8.5px] text-slate-800">${escHtml(normalizePlanningStage(p.stage))}</td>
   </tr>`).join('');
 
   const w = window.open('', '_blank', 'width=1200,height=850');
@@ -2901,7 +2934,7 @@ function confirmRepeatJobToPlanning() {
     estVarnishKg: newEstVarnKg,
     approvedAt: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
     dispatchDate: newDispatch,
-    stage: 'Pre-Press / Plate Making'
+    stage: 'On Flexo Press'
   };
   delete repeatPlanItem.dispatchId;
   delete repeatPlanItem.dispatchStatus;
@@ -2995,7 +3028,7 @@ function approveLedgerQuote(quoteNo) {
     jobCardNo: q.quoteNo,
     approvedAt: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
     dispatchDate: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
-    stage: 'Pre-Press / Plate Making'
+    stage: 'On Flexo Press'
   };
   planningQueue.unshift(planItem);
   safeJsonSave(LS_KEYS.planning, planningQueue);
@@ -3453,6 +3486,7 @@ window.addEventListener('DOMContentLoaded', function() {
   updateAllBadges();
   recalcInwardBatch();
   recalcOutwardBatch();
+  window.addEventListener('resize', syncPlanningScrollbars);
 
   const savedSession = safeJsonLoad(LS_KEYS.session, null);
   if (savedSession && savedSession.role && rolePins[savedSession.role]) {
