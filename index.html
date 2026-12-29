@@ -2699,7 +2699,7 @@ function printPlanningScheduleA4() {
   let totR = 0, totS = 0;
   list.forEach((p) => { totR += Number(p.grossRmt) || 0; totS += Number(p.grossSqm) || 0; });
   const todayFull = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  const rowsHtml = list.map((p, i) => `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} border-b border-slate-300 align-top">
+ const rowsHtml = list.map((p, i) => `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} border-b border-slate-300 align-top">
     <td class="py-1.5 px-1.5 text-center font-mono text-[9px] text-slate-500 border-r border-slate-200">${i + 1}</td>
     <td class="py-1.5 px-1.5 font-mono font-black text-indigo-800 text-[9px] whitespace-nowrap border-r border-slate-200">${escHtml(p.jobCardNo || '')}<div class="text-[7.5px] font-normal text-slate-500">${escHtml(p.approvedAt || '')}</div></td>
     <td class="py-1.5 px-1.5 font-extrabold text-slate-900 text-[9px] border-r border-slate-200">${escHtml(p.customerName || '')}<div class="text-[7.5px] font-bold ${p.orderType === 'repeat' ? 'text-emerald-700' : 'text-indigo-700'}">${p.orderType === 'repeat' ? 'Repeat' : 'New Job'}</div></td>
@@ -2709,9 +2709,7 @@ function printPlanningScheduleA4() {
     <td class="py-1.5 px-1.5 text-center font-black text-[9px] whitespace-nowrap border-r border-slate-200">${escHtml(p.selectedWinding || '')}</td>
     <td class="py-1.5 px-1.5 text-right font-mono font-bold text-[9px] whitespace-nowrap border-r border-slate-200">${(Number(p.webWidthMm) || 0).toFixed(1)} mm<div class="text-[7.5px] font-sans font-normal text-slate-600">${escHtml(p.substrateName || '')}</div></td>
     <td class="py-1.5 px-1.5 text-right font-mono font-black text-indigo-900 text-[9px] whitespace-nowrap border-r border-slate-200">${fmtNum(p.grossRmt, 1)} m</td>
-    <td class="py-1.5 px-1.5 text-right font-mono font-black text-emerald-900 text-[9px] whitespace-nowrap border-r border-slate-200">${fmtNum(p.grossSqm, 2)} m²</td>
-    <td class="py-1.5 px-1.5 text-center font-mono text-[8.5px] whitespace-nowrap border-r border-slate-200">${escHtml(p.dispatchDate || '—')}</td>
-    <td class="py-1.5 px-1.5 font-bold text-[8.5px] text-slate-800">${escHtml(normalizePlanningStage(p.stage))}</td>
+    <td class="py-1.5 px-1.5 text-right font-mono font-black text-emerald-900 text-[9px] whitespace-nowrap">${fmtNum(p.grossSqm, 2)} m²</td>
   </tr>`).join('');
 
   const w = window.open('', '_blank', 'width=1200,height=850');
@@ -2743,9 +2741,7 @@ function printPlanningScheduleA4() {
           <th class="py-1.5 px-1.5 text-center border-r border-slate-700">Wind</th>
           <th class="py-1.5 px-1.5 text-right border-r border-slate-700">Paper Width</th>
           <th class="py-1.5 px-1.5 text-right border-r border-slate-700">RMT</th>
-          <th class="py-1.5 px-1.5 text-right border-r border-slate-700">SQMT</th>
-          <th class="py-1.5 px-1.5 text-center border-r border-slate-700">Dispatch</th>
-          <th class="py-1.5 px-1.5">Stage</th>
+          <th class="py-1.5 px-1.5 text-right">SQMT</th>
         </tr>
       </thead>
       <tbody>${rowsHtml}</tbody>
