@@ -2418,15 +2418,17 @@
       if (el('planOwnerRateHeader')) el('planOwnerRateHeader').classList.toggle('hidden', !isOwner);
 
       const stageF = getStr('planStageFilter', 'ALL');
-      const list = planningQueue.filter((p) => stageF === 'ALL' || p.stage === stageF);
-      let totR = 0, totS = 0, totSalesExclGst = 0;
-      planningQueue.forEach((p) => {
-        totR += p.grossRmt || 0;
-        totS += p.grossSqm || 0;
-        const rate = Number(p.unitRate) || 0;
-        const qty = Number(p.orderQty) || 0;
-        totSalesExclGst += rate > 0 ? rate * qty : (Number(p.quoteSubtotal) || 0);
-      });
+const list = planningQueue
+  .filter((p) => stageF === 'ALL' || p.stage === stageF)
+  .slice()
+  .sort((a, b) => {
+    if (a.dispatchDate && b.dispatchDate && a.dispatchDate !== b.dispatchDate) {
+      return a.dispatchDate.localeCompare(b.dispatchDate);
+    }
+    const aNum = parseInt(String(a.planId || '').replace(/\D+/g, ''), 10) || 0;
+    const bNum = parseInt(String(b.planId || '').replace(/\D+/g, ''), 10) || 0;
+    return aNum - bNum;
+  });
       setText('planKpiJobs', String(planningQueue.length));
       setText('planKpiRmt', `${fmtNum(totR, 1)} m`);
       setText('planKpiSqm', `${fmtNum(totS, 1)} m²`);
@@ -2613,11 +2615,21 @@
     }
 
     function printPlanningScheduleA4() {
-      const stageF = getStr('planStageFilter', 'ALL');
-      const list = planningQueue.filter((p) => stageF === 'ALL' || p.stage === stageF);
-      if (!list.length) { showToast('No jobs in Production Planning to print'); return; }
-      let totR = 0, totS = 0;
-      list.forEach((p) => { totR += Number(p.grossRmt) || 0; totS += Number(p.grossSqm) || 0; });
+  const stageF = getStr('planStageFilter', 'ALL');
+  const list = planningQueue
+    .filter((p) => stageF === 'ALL' || p.stage === stageF)
+    .slice()
+    .sort((a, b) => {
+      if (a.dispatchDate && b.dispatchDate && a.dispatchDate !== b.dispatchDate) {
+        return a.dispatchDate.localeCompare(b.dispatchDate);
+      }
+      const aNum = parseInt(String(a.planId || '').replace(/\D+/g, ''), 10) || 0;
+      const bNum = parseInt(String(b.planId || '').replace(/\D+/g, ''), 10) || 0;
+      return aNum - bNum;
+    });
+  if (!list.length) { showToast('No jobs in Production Planning to print'); return; }
+  let totR = 0, totS = 0;
+  list.forEach((p) => { totR += Number(p.grossRmt) || 0; totS += Number(p.grossSqm) || 0; });
       const todayFull = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
       const rowsHtml = list.map((p, i) => `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} border-b border-slate-300 align-top">
         <td class="py-1.5 px-1.5 text-center font-mono text-[9px] text-slate-500 border-r border-slate-200">${i + 1}</td>
